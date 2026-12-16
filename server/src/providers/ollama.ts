@@ -49,7 +49,13 @@ export const ollama: Adapter = {
       model: req.modelId,
       messages: toOllamaMessages(req.messages),
       stream: true,
-      options: { temperature: req.temperature ?? 0.7, num_predict: Math.max(256, Math.min(req.maxTokens, 16_000)) },
+      options: {
+        temperature: req.temperature ?? 0.7,
+        num_predict: Math.max(256, Math.min(req.maxTokens, 16_000)),
+        // Match the 32k window the registry advertises, so context accounting
+        // and the model's actual allocation agree.
+        num_ctx: 32_768,
+      },
     };
     if (req.tools?.length) {
       body.tools = req.tools.map((tool) => ({

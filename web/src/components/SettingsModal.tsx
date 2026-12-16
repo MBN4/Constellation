@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertTriangle,
   ArrowUpRight,
   Brain,
   Check,
+  Cpu,
   Download,
   Eye,
   EyeOff,
+  HardDrive,
   KeyRound,
   Loader2,
   Lock,
@@ -20,7 +22,8 @@ import {
   Zap,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
-import type { ProviderInfo } from "@/lib/types";
+import { api } from "@/lib/api";
+import type { OllamaModel, ProviderInfo } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { ProviderMark } from "./ProviderMark";
 import { Logo } from "./Logo";
@@ -385,6 +388,8 @@ function PreferencesTab() {
         </div>
       </div>
 
+      <LocalModels />
+
       <Toggle
         title="Auto-failover"
         detail="When a model hits a limit, instantly hand the full thread to the best model with quota left."
@@ -615,6 +620,185 @@ function DataTab() {
           every call.
         </p>
       </div>
+    </div>
+  );
+}
+
+function formatBytes(bytes: number): string {
+  if (!bytes) return "—";
+  const gb = bytes / 1024 ** 3;
+  return gb >= 1 ? `${gb.toFixed(1)} GB` : `${Math.round(bytes / 1024 ** 2)} MB`;
+}
+
+function LocalModels() {
+  const refreshMeta = useApp((s) => s.refreshMeta);
+  const toast = useApp((s) => s.toast);
+  const [data, setData] = useState<{ baseUrl: string; reachable: boolean; models: OllamaModel[] } | null>(null);
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [progress, setProgress] = useState<{ status: string; completed: number; total: number } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      setData(await api.ollamaModels());
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const pull = () => {
+    const target = name.trim();
+    if (!target || busy) return;
+    setError(null);
+    setBusy(target);
+    setProgress(null);
+    void api.pullOllama(target, {
+      onEvent: (event) => {
+        if (event.type === "progress") {
+          setProgress({
+            status: event.status ?? "pulling",
+            completed: event.completed ?? 0,
+            total: event.total ?? 0,
+          });
+        }
+        if (event.type === "error") {
+          setError(event.message ?? "Pull failed");
+          setBusy(null);
+        }
+        if (event.type === "done") {
+          setBusy(null);
+          setProgress(null);
+          setName("");
+          toast({ title: "Model ready", detail: target, tone: "success" });
+          void load();
+          void refreshMeta();
+        }
+      },
+      onError: (err) => {
+        setError(err.message);
+        setBusy(null);
+      },
+    });
+  };
+
+  const remove = (model: string) => {
+    if (busy) return;
+    setBusy(model);
+    setError(null);
+    void api
+      .deleteOllama(model)
+      .then(() => {
+        toast({ title: "Model removed", detail: model, tone: "success" });
+        void load();
+        void refreshMeta();
+      })
+      .catch((err: Error) => setError(err.message))
+      .finally(() => setBusy(null));
+  };
+
+  const pct = progress && progress.total ? Math.round((progress.completed / progress.total) * 100) : null;
+
+  return (
+    <div className="rounded-xl border border-overlay/7 bg-overlay/[2%] p-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-zinc-200">
+          <Cpu size={12} /> Local models
+        </div>
+        <button onClick={() => void load()} className="text-[9.5px] text-zinc-500 transition hover:text-zinc-300">
+          Refresh
+        </button>
+      </div>
+      <p className="mt-0.5 text-[10px] text-zinc-500">
+        {data
+          ? data.reachable
+            ? `Ollama at ${data.baseUrl}`
+            : `Ollama is not reachable at ${data.baseUrl}`
+          : "Checking Ollama…"}
+      </p>
+
+      <div className="mt-2 flex gap-1.5">
+        <input
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") pull();
+          }}
+          placeholder="qwen2.5:3b — pull a new model"
+          className="w-full rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-[10.5px] text-zinc-200 placeholder:text-zinc-600 focus:border-overlay/20 focus:outline-none"
+        />
+        <button
+          onClick={pull}
+          disabled={!name.trim() || Boolean(busy)}
+          className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-line bg-surface-3 px-2 py-1.5 text-[10px] text-zinc-300 transition hover:text-bone disabled:opacity-40"
+        >
+          {busy ? <Loader2 size={10} className="animate-spin" /> : <Download size={10} />}
+          Pull
+        </button>
+      </div>
+
+      {progress ? (
+        <div className="mt-2">
+          <div className="flex justify-between text-[9px] text-zinc-500">
+            <span className="truncate">{progress.status}</span>
+            {pct !== null ? <span>{pct}%</span> : null}
+          </div>
+          <div className="mt-1 h-1 overflow-hidden rounded-full bg-overlay/10">
+            <div className="h-full bg-brand transition-all" style={{ width: `${pct ?? 15}%` }} />
+          </div>
+        </div>
+      ) : null}
+
+      {error ? <div className="mt-2 text-[10px] text-rose">{error}</div> : null}
+
+      <div className="mt-2 flex flex-col gap-1">
+        {data?.models.map((model) => (
+          <div
+            key={model.name}
+            className="flex items-center gap-2 rounded-lg border border-overlay/6 px-2 py-1.5"
+          >
+            <HardDrive size={11} className="shrink-0 text-zinc-600" />
+            <div className="min-w-0 flex-1">
+              <div className="truncate font-mono text-[10px] text-zinc-300">{model.name}</div>
+              <div
+                className="text-[9px] text-zinc-600"
+                title={
+                  model.contextLength
+                    ? `Model supports ${Math.round(model.contextLength / 1024)}k; this app runs it at ${Math.min(
+                        Math.round(model.contextLength / 1024),
+                        32,
+                      )}k`
+                    : undefined
+                }
+              >
+                {model.parameters} · {model.quantization} ·{" "}
+                {model.contextLength
+                  ? `${Math.min(Math.round(model.contextLength / 1024), 32)}k ctx`
+                  : "ctx unknown"}{" "}
+                · {formatBytes(model.size)}
+              </div>
+            </div>
+            <button
+              onClick={() => remove(model.name)}
+              disabled={Boolean(busy)}
+              className="grid h-6 w-6 place-items-center rounded text-zinc-600 transition hover:text-rose disabled:opacity-40"
+              title={`Delete ${model.name}`}
+            >
+              {busy === model.name ? <Loader2 size={10} className="animate-spin" /> : <Trash2 size={10} />}
+            </button>
+          </div>
+        ))}
+        {data?.reachable && data.models.length === 0 ? (
+          <div className="text-[10px] text-zinc-600">No models pulled yet.</div>
+        ) : null}
+      </div>
+      <p className="mt-2 text-[9px] leading-relaxed text-zinc-600">
+        Models run on this machine. Pulling downloads weights from ollama.com; conversations stay local.
+      </p>
     </div>
   );
 }

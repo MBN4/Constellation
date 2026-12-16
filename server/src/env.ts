@@ -29,6 +29,9 @@ export const config = {
   get host(): string {
     return process.env.HOST ?? "127.0.0.1";
   },
+  get ollamaBaseUrl(): string {
+    return process.env.OLLAMA_BASE_URL ?? "http://127.0.0.1:11434";
+  },
   get dataDir(): string {
     return path.resolve(process.cwd(), process.env.DATA_DIR ?? "data");
   },

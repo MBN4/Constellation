@@ -10,6 +10,8 @@ import type {
   Settings,
   ForgeAnalysis,
   SearchResponse,
+  OllamaModel,
+  OllamaPullEvent,
 } from "./types";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -51,6 +53,17 @@ export const api = {
   limits: () => request<{ limits: LimitEntry[]; now: number }>("/limits"),
   clearLimit: (key: string) =>
     request<{ cleared: boolean }>(`/limits/${encodeURIComponent(key)}`, { method: "DELETE" }),
+  ollamaModels: () =>
+    request<{ baseUrl: string; reachable: boolean; models: OllamaModel[] }>("/ollama/models"),
+  pullOllama: (
+    name: string,
+    handlers: { onEvent: (event: OllamaPullEvent) => void; onError?: (error: Error) => void },
+  ) => streamSse<OllamaPullEvent>("/ollama/pull", { name }, handlers),
+  deleteOllama: (name: string) =>
+    request<{ deleted: boolean }>("/ollama/delete", {
+      method: "POST",
+      body: JSON.stringify({ name }),
+    }),
   conversation: (id: string) =>
     request<{
       conversation: Conversation;

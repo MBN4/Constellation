@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  AlertTriangle,
   ArrowUp,
   Braces,
   ChevronDown,
@@ -12,7 +13,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
-import { cn } from "@/lib/utils";
+import { cn, formatTokens } from "@/lib/utils";
 import { ProviderMark } from "./ProviderMark";
 import { LimitBanner } from "./LimitBanner";
 
@@ -57,7 +58,11 @@ export function Composer() {
   const settings = useApp((s) => s.settings);
   const conversation = useApp((s) => s.conversation);
   const models = useApp((s) => s.models);
+  const providers = useApp((s) => s.providers);
+  const context = useApp((s) => s.context);
   const recommendations = useApp((s) => s.recommendations);
+  const selectModel = useApp((s) => s.selectModel);
+  const compactThread = useApp((s) => s.compactThread);
   const setModal = useApp((s) => s.setModal);
   const setAutoRoute = useApp((s) => s.setAutoRoute);
   const toast = useApp((s) => s.toast);
@@ -73,6 +78,24 @@ export function Composer() {
   const autoRoute = conversation?.autoRoute ?? settings.autoRoute;
   const busy = streaming.active;
   const best = recommendations[0];
+
+  // Local models have a hard context ceiling; warn before a turn silently
+  // overflows it and offer the two fixes that actually work.
+  const usableProviders = new Set(providers.filter((p) => p.usable).map((p) => p.id as string));
+  const estimatedTurn = (context?.tokens ?? 0) + Math.ceil(draft.trim().length / 3.6);
+  const windowSize = model?.contextWindow ?? 0;
+  const nearlyFull = Boolean(model) && windowSize > 0 && estimatedTurn > windowSize * 0.85;
+  const guardAlt = nearlyFull
+    ? models
+        .filter(
+          (candidate) =>
+            candidate.key !== modelKey &&
+            candidate.free &&
+            usableProviders.has(candidate.provider) &&
+            candidate.contextWindow > Math.max(estimatedTurn * 1.35, windowSize),
+        )
+        .sort((a, b) => b.quality - a.quality)[0]
+    : null;
 
   useEffect(() => {
     const el = textareaRef.current;
@@ -164,6 +187,30 @@ export function Composer() {
     <div className="relative z-10 px-3 pb-3 pt-1 sm:px-4 sm:pb-4">
       <div className="mx-auto w-full max-w-3xl">
         <LimitBanner />
+
+        {nearlyFull && model ? (
+          <div className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-amber/25 bg-amber/[0.06] px-2.5 py-2 text-[10.5px] leading-relaxed text-amber">
+            <AlertTriangle size={11} className="shrink-0" />
+            <span className="min-w-0 flex-1">
+              This turn needs about {formatTokens(estimatedTurn)} tokens; {model.name} holds{" "}
+              {formatTokens(windowSize)}.
+            </span>
+            {guardAlt ? (
+              <button
+                onClick={() => void selectModel(guardAlt.key)}
+                className="shrink-0 rounded border border-amber/30 px-1.5 py-0.5 font-medium transition hover:bg-amber/10"
+              >
+                Switch to {guardAlt.name}
+              </button>
+            ) : null}
+            <button
+              onClick={() => void compactThread()}
+              className="shrink-0 rounded border border-amber/30 px-1.5 py-0.5 font-medium transition hover:bg-amber/10"
+            >
+              Compact memory
+            </button>
+          </div>
+        ) : null}
 
         <div
           onDragOver={(event) => {

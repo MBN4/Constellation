@@ -99,6 +99,25 @@ export interface Conversation {
   forkedAt?: number;
 }
 
+export interface OllamaModel {
+  name: string;
+  size: number;
+  family: string;
+  parameters: string;
+  quantization: string;
+  contextLength: number | null;
+  modifiedAt: string | null;
+}
+
+export interface OllamaPullEvent {
+  type: "progress" | "done" | "error";
+  status?: string;
+  completed?: number;
+  total?: number;
+  digest?: string;
+  message?: string;
+}
+
 export interface SearchHit {
   messageId: string;
   role: ChatMessage["role"];
