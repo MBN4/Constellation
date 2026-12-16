@@ -10,6 +10,8 @@ import {
   Square,
   TriangleAlert,
   Columns3,
+  Sparkles,
+  Crown,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { cn, copyText, formatTokens, truncate } from "@/lib/utils";
@@ -38,6 +40,9 @@ export function PlaygroundView() {
   const retry = useApp((s) => s.retryColumn);
   const useAlternative = useApp((s) => s.usePlaygroundAlternative);
   const keep = useApp((s) => s.keepPlaygroundAnswer);
+  const runCouncil = useApp((s) => s.runCouncil);
+  const stopCouncil = useApp((s) => s.stopCouncil);
+  const keepCouncil = useApp((s) => s.keepCouncil);
   const toast = useApp((s) => s.toast);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -53,6 +58,7 @@ export function PlaygroundView() {
   const tokens = playground.context?.tokens ?? context?.tokens ?? 0;
   const turns = conversation?.messages.length ?? 0;
   const finished = columns.filter((key) => playground.results[key]?.status === "done").length;
+  const synthesis = playground.synthesis;
 
   const submit = () => {
     if (playground.running) return;
@@ -320,6 +326,102 @@ export function PlaygroundView() {
               );
             })}
           </div>
+
+          <section className="mt-3 overflow-hidden rounded-2xl border border-line bg-surface-2">
+            <header className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
+              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-brand/10 text-brand-soft">
+                <Crown size={12} />
+              </span>
+              <div className="min-w-0">
+                <div className="text-[11.5px] font-medium text-bone-dim">Council</div>
+                <div className="truncate text-[9.5px] text-mute-2">
+                  {synthesis.demo
+                    ? "local synthesis · no judge model connected"
+                    : synthesis.modelName
+                      ? `judged by ${synthesis.modelName}`
+                      : "one judge merges the strongest points"}
+                </div>
+              </div>
+              <div className="ml-auto flex items-center gap-1.5 text-[9px]">
+                {synthesis.running ? (
+                  <span className="inline-flex items-center gap-1 text-sky">
+                    <Loader2 size={9} className="animate-spin" /> synthesising
+                  </span>
+                ) : synthesis.text ? (
+                  <span className="text-mint">ready</span>
+                ) : null}
+              </div>
+            </header>
+
+            <div className="px-3.5 py-3">
+              {synthesis.limit ? (
+                <div className="rounded-xl border border-amber/25 bg-amber/[0.05] p-3 text-[10.5px] leading-relaxed text-amber/80">
+                  {synthesis.limit.message}. The judge becomes available again in{" "}
+                  <Countdown until={synthesis.limit.resetAt} />.
+                </div>
+              ) : synthesis.error ? (
+                <div className="rounded-xl border border-rose/25 bg-rose/[0.05] p-3 text-[11px] leading-relaxed text-rose/85">
+                  {synthesis.error}
+                </div>
+              ) : synthesis.text ? (
+                <Markdown content={synthesis.text} />
+              ) : synthesis.running ? (
+                <div className="flex items-center gap-1.5 py-1 text-[11px] text-mute-2">
+                  <span className="typing-dots">
+                    <span /><span /><span />
+                  </span>
+                  reading every finished column…
+                </div>
+              ) : (
+                <p className="text-[10.5px] leading-relaxed text-mute-2">
+                  {finished >= 2
+                    ? `${finished} columns finished. A judge reads them all and writes one answer that keeps the strongest points and settles the disagreements.`
+                    : "Finish at least two columns, then merge them into a single answer."}
+                </p>
+              )}
+            </div>
+
+            <footer className="flex flex-wrap items-center gap-2 border-t border-line px-2 py-1.5 text-[9px] text-mute-2">
+              {synthesis.text ? (
+                <span className="px-1">{synthesis.text.trim().split(/\s+/).length} words</span>
+              ) : (
+                <span className="px-1">{finished} of {columns.length} answered</span>
+              )}
+              <div className="ml-auto flex items-center gap-0.5">
+                {synthesis.running ? (
+                  <button
+                    onClick={stopCouncil}
+                    className="inline-flex items-center gap-1 rounded-md border border-overlay/15 bg-overlay/6 px-2 py-1 text-[9.5px] font-medium text-bone transition-colors hover:bg-overlay/10"
+                  >
+                    <Square size={9} fill="currentColor" /> Stop
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => void runCouncil()}
+                    disabled={finished < 2}
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-md px-2 py-1 text-[9.5px] font-medium transition-colors",
+                      finished >= 2
+                        ? "bg-bone text-on-bone hover:bg-paper"
+                        : "cursor-not-allowed text-mute-2/60",
+                    )}
+                    title="Merge the finished columns with a judge model"
+                  >
+                    <Sparkles size={9} /> {synthesis.text ? "Re-synthesise" : "Synthesise"}
+                  </button>
+                )}
+                {synthesis.text && !synthesis.running ? (
+                  <button
+                    onClick={() => void keepCouncil()}
+                    className="inline-flex items-center gap-1 rounded-md bg-overlay/7 px-2 py-1 text-[9.5px] font-medium text-bone transition-colors hover:bg-overlay/12"
+                    title="Append the synthesis to the thread"
+                  >
+                    <Check size={9} /> Keep in thread
+                  </button>
+                ) : null}
+              </div>
+            </footer>
+          </section>
 
           {!playground.prompt && !playground.running ? (
             <div className="mt-4 flex flex-wrap items-center gap-1.5">

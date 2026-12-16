@@ -14,6 +14,7 @@ const { handleForge, handleForgeAnalyze } = await import("./forge.js");
 const { handleTeamRun, listWorkspace } = await import("./team.js");
 const { handleSearch } = await import("./search.js");
 const { handleOllamaModels, handleOllamaPull, handleOllamaDelete } = await import("./ollama.js");
+const { handleCouncil } = await import("./council.js");
 
 // Forge (reference → original implementation) and Team (local agents).
 api.post("/forge/analyze", handleForgeAnalyze);
@@ -25,6 +26,9 @@ api.get("/team/workspace", (_req: Request, res: Response) => {
 
 // Full-text search across every stored thread.
 api.get("/search", handleSearch);
+
+// Multi-model council: one judge, synthesised from parallel answers.
+api.post("/council", handleCouncil);
 
 // Local model manager: list, pull and delete Ollama models.
 api.get("/ollama/models", handleOllamaModels);

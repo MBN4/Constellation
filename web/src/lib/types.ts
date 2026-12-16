@@ -203,6 +203,26 @@ export interface PlaygroundAlternative {
   providerName: string;
 }
 
+export type CouncilEvent =
+  | {
+      type: "open";
+      modelKey: string | null;
+      modelName: string;
+      demo: boolean;
+      answers: number;
+    }
+  | { type: "delta"; text: string }
+  | {
+      type: "done";
+      tokens?: number;
+      latencyMs?: number;
+      demo?: boolean;
+      modelKey?: string;
+      modelName?: string;
+    }
+  | { type: "limited"; message: string; resetAt: number; window?: LimitWindow }
+  | { type: "error"; message: string };
+
 export type PlaygroundEvent =
   | {
       type: "open";

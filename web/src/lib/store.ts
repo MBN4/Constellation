@@ -29,6 +29,7 @@ import type {
   TeamEvent,
   TeamRun,
   TeamStep,
+  CouncilEvent,
 } from "./types";
 import { formatCountdown, resetClock } from "./utils";
 
@@ -56,6 +57,20 @@ export interface PlaygroundColumnState {
   demo?: boolean;
 }
 
+export interface CouncilState {
+  running: boolean;
+  text: string;
+  modelKey: string | null;
+  modelName: string | null;
+  demo: boolean;
+  error: string | null;
+  limit: { message: string; resetAt: number } | null;
+}
+
+export function emptyCouncil(): CouncilState {
+  return { running: false, text: "", modelKey: null, modelName: null, demo: false, error: null, limit: null };
+}
+
 export interface PlaygroundState {
   prompt: string;
   columns: string[];
@@ -65,6 +80,8 @@ export interface PlaygroundState {
   context: { conversationId: string | null; messages: number; tokens: number } | null;
   /** Read another thread (e.g. a fork) instead of the active one. */
   conversationId: string | null;
+  /** One judge answer synthesised from the columns. */
+  synthesis: CouncilState;
 }
 
 export interface BuildVersion {
@@ -230,6 +247,9 @@ interface AppStore {
   runPlayground: (prompt?: string, only?: string[]) => Promise<void>;
   retryColumn: (key: string) => Promise<void>;
   stopPlayground: () => void;
+  runCouncil: () => Promise<void>;
+  stopCouncil: () => void;
+  keepCouncil: () => Promise<void>;
   usePlaygroundAlternative: (key: string) => void;
   keepPlaygroundAnswer: (key: string) => Promise<void>;
   setBuildBrief: (value: string) => void;
@@ -541,6 +561,7 @@ function toPlaygroundModel(model: ModelInfo): PlaygroundModel {
 }
 
 let playgroundAbort: AbortController | null = null;
+let councilAbort: AbortController | null = null;
 let buildAbort: AbortController | null = null;
 
 export const useApp = create<AppStore>((set, get) => ({
@@ -581,6 +602,7 @@ export const useApp = create<AppStore>((set, get) => ({
     running: false,
     context: null,
     conversationId: initialPlayground.conversationId ?? null,
+    synthesis: emptyCouncil(),
   },
   builder: {
     brief: latestBuild?.brief ?? "",
@@ -1414,6 +1436,7 @@ export const useApp = create<AppStore>((set, get) => ({
         models: only ? state.playground.models : models,
         results,
         running: true,
+        synthesis: only ? state.playground.synthesis : emptyCouncil(),
         context: {
           conversationId: convo.id,
           messages: convo.messages.length,
@@ -1529,6 +1552,150 @@ export const useApp = create<AppStore>((set, get) => ({
   retryColumn: async (key) => {
     if (!get().playground.results[key]) return;
     await get().runPlayground(get().playground.prompt, [key]);
+  },
+
+  runCouncil: async () => {
+    const state = get().playground;
+    if (state.synthesis.running) return;
+    const answers = state.columns
+      .map((key) => {
+        const result = state.results[key];
+        if (!result || result.status !== "done" || !result.text.trim()) return null;
+        return {
+          modelName: get().models.find((model) => model.key === key)?.name ?? key,
+          text: result.text,
+          demo: Boolean(result.demo),
+        };
+      })
+      .filter((answer): answer is { modelName: string; text: string; demo: boolean } => Boolean(answer));
+
+    if (!answers.length) {
+      get().toast({ title: "Nothing to synthesise yet", detail: "Run the prompt so at least one column finishes.", tone: "info" });
+      return;
+    }
+
+    councilAbort?.abort();
+    councilAbort = new AbortController();
+    const demo = answers.every((answer) => answer.demo);
+    set({
+      playground: {
+        ...state,
+        synthesis: { ...emptyCouncil(), running: true, demo },
+      },
+    });
+
+    await streamSse<CouncilEvent>(
+      "/council",
+      {
+        question: state.prompt || get().conversation?.messages.filter((m) => m.role === "user").at(-1)?.content,
+        answers,
+        conversationId: state.conversationId ?? get().conversation?.id,
+        modelKey: get().conversation?.modelKey,
+        demo,
+      },
+      {
+        signal: councilAbort.signal,
+        onEvent: (event) => {
+          const current = get().playground;
+          const synthesis = current.synthesis;
+          if (event.type === "open") {
+            set({
+              playground: {
+                ...current,
+                synthesis: {
+                  ...synthesis,
+                  modelKey: event.modelKey ?? null,
+                  modelName: event.modelName ?? null,
+                  demo: Boolean(event.demo),
+                },
+              },
+            });
+          } else if (event.type === "delta") {
+            set({
+              playground: {
+                ...current,
+                synthesis: { ...synthesis, text: synthesis.text + (event.text ?? "") },
+              },
+            });
+          } else if (event.type === "done") {
+            set({
+              playground: {
+                ...current,
+                synthesis: {
+                  ...synthesis,
+                  running: false,
+                  modelKey: event.modelKey ?? synthesis.modelKey,
+                  modelName: event.modelName ?? synthesis.modelName,
+                },
+              },
+            });
+          } else if (event.type === "limited") {
+            set({
+              playground: {
+                ...current,
+                synthesis: {
+                  ...synthesis,
+                  running: false,
+                  limit: { message: event.message ?? "Free quota reached", resetAt: event.resetAt ?? Date.now() },
+                },
+              },
+            });
+          } else if (event.type === "error") {
+            set({
+              playground: {
+                ...current,
+                synthesis: { ...synthesis, running: false, error: event.message ?? "Synthesis failed" },
+              },
+            });
+          }
+        },
+        onError: (error) => {
+          const current = get().playground;
+          set({
+            playground: {
+              ...current,
+              synthesis: { ...current.synthesis, running: false, error: error.message },
+            },
+          });
+        },
+      },
+    );
+
+    councilAbort = null;
+    if (get().playground.synthesis.running) {
+      const current = get().playground;
+      set({ playground: { ...current, synthesis: { ...current.synthesis, running: false } } });
+    }
+  },
+
+  stopCouncil: () => {
+    councilAbort?.abort();
+    councilAbort = null;
+    const current = get().playground;
+    set({ playground: { ...current, synthesis: { ...current.synthesis, running: false } } });
+  },
+
+  keepCouncil: async () => {
+    const convo = get().conversation;
+    const synthesis = get().playground.synthesis;
+    const prompt = get().playground.prompt;
+    if (!convo || !synthesis.text.trim()) return;
+    try {
+      const last = convo.messages.at(-1);
+      if (prompt && !(last?.role === "user" && last.content === prompt)) {
+        await api.appendMessage(convo.id, { role: "user", content: prompt });
+      }
+      const data = await api.appendMessage(convo.id, {
+        role: "assistant",
+        content: synthesis.text,
+        modelKey: synthesis.modelKey ?? undefined,
+      });
+      set({ conversation: data.conversation, context: data.context });
+      get().toast({ title: "Council answer kept", detail: "The thread continues with the synthesis.", tone: "success" });
+      void get().refreshMeta();
+    } catch (error) {
+      get().toast({ title: "Could not keep the synthesis", detail: (error as Error).message, tone: "error" });
+    }
   },
 
   usePlaygroundAlternative: (key) => {
