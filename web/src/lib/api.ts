@@ -73,6 +73,7 @@ export const api = {
       now: number;
     }>(`/conversations/${id}`),
   conversations: () => request<{ conversations: ConversationSummary[] }>("/conversations"),
+  health: () => request<{ ok: boolean; uptime: number; now: number }>("/health"),
   searchThreads: (query: string) =>
     request<SearchResponse>(`/search?q=${encodeURIComponent(query)}`),
   createConversation: (modelKey?: string) =>

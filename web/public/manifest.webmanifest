@@ -1,0 +1,24 @@
+{
+  "name": "Constellation — one thread, every model",
+  "short_name": "Constellation",
+  "description": "Every free AI model in one thread. Shared context, live rate-limit countdowns, instant failover.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#08090c",
+  "theme_color": "#08090c",
+  "categories": ["productivity", "developer tools", "utilities"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Chat", "url": "/?surface=chat", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Playground", "url": "/?surface=playground", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "App Builder", "url": "/?surface=builder", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Forge", "url": "/?surface=forge", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

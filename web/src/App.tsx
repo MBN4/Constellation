@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { motion } from "framer-motion";
-import { AlertTriangle, RefreshCw } from "lucide-react";
+import { AlertTriangle, RefreshCw, WifiOff } from "lucide-react";
 import { useApp } from "@/lib/store";
+import { api } from "@/lib/api";
 import { cn, isTypingTarget } from "@/lib/utils";
 import { Aurora } from "@/components/Aurora";
 import { Sidebar } from "@/components/Sidebar";
@@ -20,6 +21,7 @@ import { CanvasPane } from "@/components/CanvasPane";
 import { Panels } from "@/components/Panels";
 import { Toasts } from "@/components/Toasts";
 import { Logo } from "@/components/Logo";
+import { useOnline } from "@/lib/pwa";
 
 let bootedOnce = false;
 
@@ -41,6 +43,21 @@ export default function App() {
   const theme = useApp((s) => s.theme);
   const typeScale = useApp((s) => s.typeScale);
   const canvasOpen = useApp((s) => s.canvasOpen);
+  const online = useOnline();
+  const serverDown = useApp((s) => s.serverDown);
+  const setServerDown = useApp((s) => s.setServerDown);
+
+  // Installed-app shortcuts land with ?surface=…; honour it once boot has
+  // finished (loading a thread resets the surface), then tidy the URL.
+  useEffect(() => {
+    if (!booted) return;
+    const wanted = new URLSearchParams(window.location.search).get("surface");
+    if (!wanted) return;
+    if (["chat", "playground", "builder", "forge", "team"].includes(wanted)) {
+      setSurface(wanted as typeof surface);
+    }
+    window.history.replaceState({}, "", window.location.pathname);
+  }, [booted, setSurface]);
 
   useEffect(() => {
     if (bootedOnce) return;
@@ -52,6 +69,32 @@ export default function App() {
     document.documentElement.dataset.theme = theme;
     document.documentElement.dataset.scale = typeScale;
   }, [theme, typeScale]);
+
+  // The local API can restart (tsx watch) without the network dropping. Poll it
+  // so the banner is honest and state catches up the moment it returns.
+  useEffect(() => {
+    if (!booted) return;
+    let cancelled = false;
+    const check = async () => {
+      try {
+        await api.health();
+        if (cancelled) return;
+        if (useApp.getState().serverDown) {
+          setServerDown(false);
+          void refreshMeta();
+          void refreshLimits();
+        }
+      } catch {
+        if (!cancelled) setServerDown(true);
+      }
+    };
+    void check();
+    const timer = setInterval(() => void check(), 15_000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [booted, refreshLimits, refreshMeta, setServerDown]);
 
   useEffect(() => {
     const limits = setInterval(() => void refreshLimits(), 25_000);
@@ -247,6 +290,16 @@ export default function App() {
       <Aurora />
       <Sidebar />
       <main className="relative z-10 flex h-full min-w-0 flex-1 flex-col">
+        {!online || serverDown ? (
+          <div className="flex shrink-0 items-center gap-1.5 border-b border-amber/25 bg-amber/[0.08] px-3 py-1.5 text-[10.5px] text-amber">
+            <WifiOff size={11} className="shrink-0" />
+            <span className="truncate">
+              {online
+                ? "Local server unreachable — retrying every 15s. Your threads are safe on disk."
+                : "Offline — the shell is cached. Replies resume as soon as the network returns."}
+            </span>
+          </div>
+        ) : null}
         <TopBar />
         <div
           key={surface}

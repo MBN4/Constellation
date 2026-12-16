@@ -32,6 +32,7 @@ import type {
   CouncilEvent,
 } from "./types";
 import { formatCountdown, resetClock } from "./utils";
+import { notifyCompletion } from "./pwa";
 
 export type ToastTone = "info" | "success" | "warn" | "error" | "limit";
 
@@ -160,6 +161,8 @@ interface AppStore {
   conversation: Conversation | null;
   focusMessageId: string | null;
   paletteSeed: string;
+  notifyOnDone: boolean;
+  serverDown: boolean;
   context: ContextUsage | null;
   recommendations: Recommendation[];
   limits: LimitEntry[];
@@ -191,6 +194,8 @@ interface AppStore {
   loadConversation: (id: string) => Promise<void>;
   focusMessage: (id: string | null) => void;
   setPaletteSeed: (seed: string) => void;
+  setNotifyOnDone: (value: boolean) => void;
+  setServerDown: (value: boolean) => void;
   newChat: () => void;
   deleteConversation: (id: string) => Promise<void>;
   renameConversation: (title: string) => Promise<void>;
@@ -339,6 +344,7 @@ const PREVIEW_KEY = "constellation.preview-theme.v1";
 const SNIPPETS_KEY = "constellation.snippets.v1";
 const LIMIT_HISTORY_KEY = "constellation.limits.v1";
 const PLAYGROUND_KEY = "constellation.playground.v1";
+const NOTIFY_KEY = "constellation.notify.v1";
 const BUILDER_KEY = "constellation.builder.v1";
 const FORGE_KEY = "constellation.forge.v1";
 const TEAM_KEY = "constellation.team.v1";
@@ -411,6 +417,7 @@ const SEED_SNIPPETS: Snippet[] = [
 const initialTheme = loadTheme();
 const initialScale = loadScale();
 const initialPreviewTheme = loadPreviewTheme();
+const initialNotify = readJson<{ on?: boolean }>(NOTIFY_KEY, {}).on ?? false;
 const initialSnippets = readJson<{ list?: Snippet[] }>(SNIPPETS_KEY, {}).list ?? SEED_SNIPPETS;
 const initialLimitHistory = readJson<{ list?: LimitHistoryEntry[] }>(LIMIT_HISTORY_KEY, {}).list ?? [];
 const initialPlayground = readJson<{
@@ -574,6 +581,8 @@ export const useApp = create<AppStore>((set, get) => ({
   conversation: null,
   focusMessageId: null,
   paletteSeed: "",
+  notifyOnDone: initialNotify,
+  serverDown: false,
   context: null,
   recommendations: [],
   limits: [],
@@ -650,7 +659,6 @@ export const useApp = create<AppStore>((set, get) => ({
     try {
       const data = await api.bootstrap();
       set({
-        booted: true,
         fatal: null,
         settings: data.settings,
         providers: data.providers,
@@ -663,6 +671,7 @@ export const useApp = create<AppStore>((set, get) => ({
       const first = data.conversations[0];
       if (first) await get().loadConversation(first.id);
       get().initColumns();
+      set({ booted: true });
     } catch (error) {
       set({ booted: true, fatal: (error as Error).message });
     }
@@ -705,6 +714,13 @@ export const useApp = create<AppStore>((set, get) => ({
   focusMessage: (id) => set({ focusMessageId: id }),
 
   setPaletteSeed: (seed) => set({ paletteSeed: seed }),
+
+  setNotifyOnDone: (value) => {
+    writeJson(NOTIFY_KEY, { on: value });
+    set({ notifyOnDone: value });
+  },
+
+  setServerDown: (value) => set({ serverDown: value }),
 
   loadConversation: async (id) => {
     if (get().streaming.active) get().stop();
@@ -968,6 +984,11 @@ export const useApp = create<AppStore>((set, get) => ({
               detail: "The model hit a limit mid-answer. Continue on the recommended model to keep the thread moving.",
               tone: "warn",
             });
+          }
+          {
+            const convo = event.conversation ?? get().conversation;
+            const answer = convo?.messages.filter((message) => message.role === "assistant").at(-1);
+            if (get().notifyOnDone && convo && answer) notifyCompletion(convo.title, answer.content);
           }
           if (event.demo) {
             get().toast({

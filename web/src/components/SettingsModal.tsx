@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertTriangle,
   ArrowUpRight,
+  Bell,
   Brain,
   Check,
   Cpu,
@@ -23,6 +24,7 @@ import {
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { api } from "@/lib/api";
+import { notificationState, requestNotifications } from "@/lib/pwa";
 import type { OllamaModel, ProviderInfo } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { ProviderMark } from "./ProviderMark";
@@ -333,6 +335,11 @@ function PreferencesTab() {
     [models, usable],
   );
 
+  const toast = useApp((s) => s.toast);
+  const notifyOnDone = useApp((s) => s.notifyOnDone);
+  const setNotifyOnDone = useApp((s) => s.setNotifyOnDone);
+  const [permission, setPermission] = useState(notificationState);
+
   const theme = useApp((s) => s.theme);
   const setTheme = useApp((s) => s.setTheme);
   const scale = useApp((s) => s.typeScale);
@@ -401,6 +408,34 @@ function PreferencesTab() {
         detail="Display thinking tokens from reasoning models as a collapsible block."
         checked={settings.showReasoning}
         onChange={(value) => void updateSettings({ showReasoning: value })}
+      />
+      <Toggle
+        title="Notify when a reply lands"
+        detail={
+          permission === "denied"
+            ? "Blocked by the browser — allow notifications for this site to turn this on."
+            : permission === "unsupported"
+              ? "This browser has no system notifications."
+              : "Show a system notification when a reply finishes while the tab is in the background."
+        }
+        checked={notifyOnDone && permission === "granted"}
+        icon={<Bell size={12} />}
+        onChange={(value) => {
+          if (!value) {
+            setNotifyOnDone(false);
+            return;
+          }
+          void requestNotifications().then((result) => {
+            setPermission(result);
+            if (result === "granted") {
+              setNotifyOnDone(true);
+              toast({ title: "Notifications on", detail: "You'll hear when a background reply lands.", tone: "success" });
+            } else {
+              setNotifyOnDone(false);
+              toast({ title: "Notifications blocked", detail: "Allow them in your browser's site settings.", tone: "warn" });
+            }
+          });
+        }}
       />
       <Toggle
         title="Agent tools"
