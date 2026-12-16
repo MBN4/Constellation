@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { store } from "./store.js";
-import type { ChatMessage } from "./types.js";
+import type { ChatMessage, Conversation } from "./types.js";
 
 interface SearchHit {
   messageId: string;
@@ -31,23 +31,20 @@ function excerptAround(text: string, index: number, length: number): string {
 }
 
 /**
- * Full-text search over every stored thread. Deliberately simple and local:
- * case-insensitive substring matching with a small context window, newest
- * threads first. No index to invalidate, no network, no token cost.
+ * Pure matcher: case-insensitive substring search with a small context window.
+ * Newest messages inside a thread, newest threads across results.
  */
-export function handleSearch(req: Request, res: Response): void {
-  const query = String(req.query.q ?? "").trim();
-  const needle = query.toLowerCase();
-  const limit = Math.min(MAX_CONVERSATIONS, Math.max(1, Number(req.query.limit) || 20));
-
-  if (needle.length < 2) {
-    res.json({ query, total: 0, conversations: [] });
-    return;
-  }
+export function searchConversations(
+  conversations: Conversation[],
+  query: string,
+  limit = 20,
+): ConversationHit[] {
+  const needle = query.trim().toLowerCase();
+  if (needle.length < 2) return [];
 
   const results: ConversationHit[] = [];
 
-  for (const conversation of store.listConversations()) {
+  for (const conversation of conversations) {
     const titleMatch = conversation.title.toLowerCase().includes(needle);
     const hits: SearchHit[] = [];
 
@@ -85,9 +82,19 @@ export function handleSearch(req: Request, res: Response): void {
     return b.updatedAt - a.updatedAt;
   });
 
-  res.json({
-    query,
-    total: results.length,
-    conversations: results.slice(0, limit),
-  });
+  return results.slice(0, Math.min(MAX_CONVERSATIONS, Math.max(1, limit)));
+}
+
+/** Full-text search over every stored thread — local, no index, no token cost. */
+export function handleSearch(req: Request, res: Response): void {
+  const query = String(req.query.q ?? "").trim();
+  const limit = Math.min(MAX_CONVERSATIONS, Math.max(1, Number(req.query.limit) || 20));
+
+  if (query.length < 2) {
+    res.json({ query, total: 0, conversations: [] });
+    return;
+  }
+
+  const results = searchConversations(store.listConversations(), query, limit);
+  res.json({ query, total: results.length, conversations: results });
 }

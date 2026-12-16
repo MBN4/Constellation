@@ -11,7 +11,9 @@
     "dev": "tsx watch --clear-screen=false server/src/index.ts",
     "start": "NODE_ENV=production tsx server/src/index.ts",
     "build": "vite build",
-    "check": "tsc --noEmit -p tsconfig.json"
+    "check": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "ccxt": "^4.5.97",
@@ -37,6 +39,7 @@
     "tailwindcss": "^4.1.13",
     "tsx": "^4.20.5",
     "typescript": "^5.9.2",
-    "vite": "^7.1.5"
+    "vite": "^7.1.5",
+    "vitest": "^3.2.7"
   }
 }

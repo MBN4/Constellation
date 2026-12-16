@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { motion } from "framer-motion";
 import { AlertTriangle, RefreshCw, WifiOff } from "lucide-react";
 import { useApp } from "@/lib/store";
@@ -9,19 +9,34 @@ import { Sidebar } from "@/components/Sidebar";
 import { TopBar } from "@/components/TopBar";
 import { ChatView } from "@/components/ChatView";
 import { Composer } from "@/components/Composer";
-import { PlaygroundView } from "@/components/PlaygroundView";
-import { AppBuilderView } from "@/components/AppBuilderView";
-import { ForgeView } from "@/components/ForgeView";
-import { TeamView } from "@/components/TeamView";
-import { ModelRail } from "@/components/ModelRail";
-import { ModelPicker } from "@/components/ModelPicker";
-import { SettingsModal } from "@/components/SettingsModal";
-import { CommandPalette } from "@/components/CommandPalette";
-import { CanvasPane } from "@/components/CanvasPane";
-import { Panels } from "@/components/Panels";
 import { Toasts } from "@/components/Toasts";
 import { Logo } from "@/components/Logo";
 import { useOnline } from "@/lib/pwa";
+
+// Chat ships in the initial bundle; the other workspaces load on demand.
+const PlaygroundView = lazy(() => import("./components/PlaygroundView").then((m) => ({ default: m.PlaygroundView })));
+const AppBuilderView = lazy(() => import("./components/AppBuilderView").then((m) => ({ default: m.AppBuilderView })));
+const ForgeView = lazy(() => import("./components/ForgeView").then((m) => ({ default: m.ForgeView })));
+const TeamView = lazy(() => import("./components/TeamView").then((m) => ({ default: m.TeamView })));
+const ModelRail = lazy(() => import("./components/ModelRail").then((m) => ({ default: m.ModelRail })));
+const ModelPicker = lazy(() => import("./components/ModelPicker").then((m) => ({ default: m.ModelPicker })));
+const SettingsModal = lazy(() => import("./components/SettingsModal").then((m) => ({ default: m.SettingsModal })));
+const CommandPalette = lazy(() => import("./components/CommandPalette").then((m) => ({ default: m.CommandPalette })));
+const CanvasPane = lazy(() => import("./components/CanvasPane").then((m) => ({ default: m.CanvasPane })));
+const Panels = lazy(() => import("./components/Panels").then((m) => ({ default: m.Panels })));
+
+function SurfaceFallback() {
+  return (
+    <div className="grid min-h-0 flex-1 place-items-center">
+      <div className="flex items-center gap-2 text-[10.5px] text-mute-2">
+        <span className="typing-dots">
+          <span /><span /><span />
+        </span>
+        loading workspace
+      </div>
+    </div>
+  );
+}
 
 let bootedOnce = false;
 
@@ -311,16 +326,28 @@ export default function App() {
                 <ChatView />
                 <Composer />
               </div>
-              {canvasOpen ? <CanvasPane /> : null}
+              {canvasOpen ? (
+                <Suspense fallback={null}>
+                  <CanvasPane />
+                </Suspense>
+              ) : null}
             </div>
           ) : surface === "playground" ? (
-            <PlaygroundView />
+            <Suspense fallback={<SurfaceFallback />}>
+              <PlaygroundView />
+            </Suspense>
           ) : surface === "builder" ? (
-            <AppBuilderView />
+            <Suspense fallback={<SurfaceFallback />}>
+              <AppBuilderView />
+            </Suspense>
           ) : surface === "forge" ? (
-            <ForgeView />
+            <Suspense fallback={<SurfaceFallback />}>
+              <ForgeView />
+            </Suspense>
           ) : (
-            <TeamView />
+            <Suspense fallback={<SurfaceFallback />}>
+              <TeamView />
+            </Suspense>
           )}
         </div>
         {streaming.active && surface === "chat" ? (
@@ -338,11 +365,17 @@ export default function App() {
           </motion.div>
         ) : null}
       </main>
-      {surface === "chat" && railOpen ? <ModelRail /> : null}
-      <ModelPicker />
-      <SettingsModal />
-      <CommandPalette />
-      <Panels />
+      {surface === "chat" && railOpen ? (
+        <Suspense fallback={null}>
+          <ModelRail />
+        </Suspense>
+      ) : null}
+      <Suspense fallback={null}>
+        <ModelPicker />
+        <SettingsModal />
+        <CommandPalette />
+        <Panels />
+      </Suspense>
       <Toasts />
     </div>
   );

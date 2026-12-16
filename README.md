@@ -1,5 +1,7 @@
 # Constellation — one thread, every model
 
+[![CI](https://github.com/MBN4/Constellation/actions/workflows/ci.yml/badge.svg)](https://github.com/MBN4/Constellation/actions/workflows/ci.yml)
+
 A local-first workspace that puts every free AI model in one place, keeps **one continuous
 conversation** as you switch between them, and — when a model hits its rate limit or context
 window — shows the exact reset time and hands the thread to the best model that still has quota.
@@ -160,6 +162,18 @@ rails. A 429 is authoritative; the inferred daily clip is a safety margin.
   budgets and live cooldowns.
 - **Auto-route** — pick the best model per message, or lock a thread to one model.
 - **Handoff banner** — tells you why a switch happened and where the thread went.
+- **Full-text search** — `Ctrl/⌘+K` searches every stored message and thread title with an excerpt
+  around the match, jumps to the hit and marks it. Snippets, saved builds and forged apps are
+  searched locally; Enter in the sidebar search seeds the palette.
+- **Council mode** — Playground can merge its finished columns into one answer. A judge model that
+  isn't already in the panel and still has quota reads every candidate; with no key connected a
+  local synthesis assembles consensus, differences and a verdict. Keep the result as the next turn.
+- **Local models** — Settings lists Ollama models with parameters, quantisation, effective context
+  and size, pulls new ones with streamed progress and deletes them. The composer warns before a turn
+  would pass 85% of a model's window and offers compaction or a larger free model.
+- **Installable app** — a manifest, icons and a service worker precache the shell and hashed assets
+  (API traffic is never cached). Background replies can raise a system notification, installed
+  shortcuts open a workspace, and a banner reports an unreachable local server until it returns.
 - **Command palette** — `Ctrl/⌘+K` for models, threads, surfaces and actions.
 - **Markdown + code highlighting**, copy/regenerate, image attachments, token/context meters.
 - **Opt-in tools** (off by default): safe calculator, current time, `web_fetch` with an SSRF guard,
@@ -269,6 +283,16 @@ npm start          # NODE_ENV=production, serves web/dist on the same port
 ```
 
 `npm run check` runs TypeScript across server and web.
+
+### Testing
+
+```bash
+npm test           # Vitest: token accounting, transcript trimming, search, cooldowns
+npm run build      # production bundle
+```
+
+CI (`.github/workflows/ci.yml`) runs the test suite and production build on Node 22 for every push
+and pull request to `main`.
 
 By default the server binds to `127.0.0.1` so keys and threads are not exposed to your LAN. Set
 `HOST=0.0.0.0` only on a trusted network. There is no authentication — it is a personal local app.
