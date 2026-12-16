@@ -1,0 +1,296 @@
+import { useEffect } from "react";
+import { motion } from "framer-motion";
+import { AlertTriangle, RefreshCw } from "lucide-react";
+import { useApp } from "@/lib/store";
+import { cn, isTypingTarget } from "@/lib/utils";
+import { Aurora } from "@/components/Aurora";
+import { Sidebar } from "@/components/Sidebar";
+import { TopBar } from "@/components/TopBar";
+import { ChatView } from "@/components/ChatView";
+import { Composer } from "@/components/Composer";
+import { PlaygroundView } from "@/components/PlaygroundView";
+import { AppBuilderView } from "@/components/AppBuilderView";
+import { ForgeView } from "@/components/ForgeView";
+import { TeamView } from "@/components/TeamView";
+import { ModelRail } from "@/components/ModelRail";
+import { ModelPicker } from "@/components/ModelPicker";
+import { SettingsModal } from "@/components/SettingsModal";
+import { CommandPalette } from "@/components/CommandPalette";
+import { CanvasPane } from "@/components/CanvasPane";
+import { Panels } from "@/components/Panels";
+import { Toasts } from "@/components/Toasts";
+import { Logo } from "@/components/Logo";
+
+let bootedOnce = false;
+
+export default function App() {
+  const booted = useApp((s) => s.booted);
+  const fatal = useApp((s) => s.fatal);
+  const settings = useApp((s) => s.settings);
+  const activeLimit = useApp((s) => s.activeLimit);
+  const streaming = useApp((s) => s.streaming);
+  const bootstrap = useApp((s) => s.bootstrap);
+  const refreshLimits = useApp((s) => s.refreshLimits);
+  const refreshMeta = useApp((s) => s.refreshMeta);
+  const dismissLimit = useApp((s) => s.dismissLimit);
+  const newChat = useApp((s) => s.newChat);
+  const setModal = useApp((s) => s.setModal);
+  const surface = useApp((s) => s.surface);
+  const setSurface = useApp((s) => s.setSurface);
+  const railOpen = useApp((s) => s.railOpen);
+  const theme = useApp((s) => s.theme);
+  const typeScale = useApp((s) => s.typeScale);
+  const canvasOpen = useApp((s) => s.canvasOpen);
+
+  useEffect(() => {
+    if (bootedOnce) return;
+    bootedOnce = true;
+    void bootstrap();
+  }, [bootstrap]);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.scale = typeScale;
+  }, [theme, typeScale]);
+
+  useEffect(() => {
+    const limits = setInterval(() => void refreshLimits(), 25_000);
+    const meta = setInterval(() => {
+      if (!useApp.getState().streaming.active) void refreshMeta();
+    }, 120_000);
+    return () => {
+      clearInterval(limits);
+      clearInterval(meta);
+    };
+  }, [refreshLimits, refreshMeta]);
+
+  // When a cooldown expires, clear the banner and pull fresh state.
+  useEffect(() => {
+    if (!activeLimit) return;
+    const delay = Math.max(0, activeLimit.resetAt - Date.now()) + 1200;
+    const timer = setTimeout(() => {
+      dismissLimit();
+      void refreshLimits();
+    }, Math.min(delay, 24 * 60 * 60 * 1000));
+    return () => clearTimeout(timer);
+  }, [activeLimit, dismissLimit, refreshLimits]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const mod = event.metaKey || event.ctrlKey;
+      if (mod && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setModal(useApp.getState().modal === "palette" ? null : "palette");
+        return;
+      }
+      if (mod && !event.shiftKey && event.key.toLowerCase() === "b") {
+        event.preventDefault();
+        if (window.matchMedia("(min-width: 1024px)").matches) {
+          useApp.getState().toggleSidebarCollapsed();
+        } else {
+          useApp.getState().toggleSidebar();
+        }
+        return;
+      }
+      if (mod && event.key.toLowerCase() === "o") {
+        event.preventDefault();
+        newChat();
+        return;
+      }
+      if (mod && event.key === ",") {
+        event.preventDefault();
+        setModal("settings");
+        return;
+      }
+      if (mod && ["1", "2", "3", "4", "5"].includes(event.key)) {
+        event.preventDefault();
+        setSurface(
+          event.key === "1"
+            ? "chat"
+            : event.key === "2"
+              ? "playground"
+              : event.key === "3"
+                ? "builder"
+                : event.key === "4"
+                  ? "forge"
+                  : "team",
+        );
+        return;
+      }
+      if (mod && event.shiftKey) {
+        const key = event.key.toLowerCase();
+        const shortcuts: Record<string, () => void> = {
+          c: () => useApp.getState().toggleCanvas(),
+          k: () => setModal("context"),
+          l: () => setModal("limits"),
+          s: () => setModal("snippets"),
+          b: () => setModal("branch"),
+          d: () => setModal("diff"),
+          e: () => void useApp.getState().shareThread(),
+          m: () => useApp.getState().toggleTheme(),
+        };
+        if (shortcuts[key]) {
+          event.preventDefault();
+          shortcuts[key]();
+          return;
+        }
+        if (/^[1-9]$/.test(event.key)) {
+          const model = useApp.getState().models[Number(event.key) - 1];
+          if (model) {
+            event.preventDefault();
+            void useApp.getState().selectModel(model.key);
+          }
+          return;
+        }
+      }
+      if (mod && event.key === ".") {
+        event.preventDefault();
+        const state = useApp.getState();
+        state.stop();
+        state.stopPlayground();
+        state.stopBuild();
+        return;
+      }
+      if (mod && event.key === "Enter") {
+        const state = useApp.getState();
+        if (state.surface === "playground") {
+          event.preventDefault();
+          void state.runPlayground();
+          return;
+        }
+        if (state.surface === "builder") {
+          event.preventDefault();
+          void state.runBuild();
+          return;
+        }
+        if (state.surface === "chat") {
+          event.preventDefault();
+          document.getElementById("composer-send")?.click();
+          return;
+        }
+      }
+      if (event.key === "Escape") {
+        if (useApp.getState().modal) {
+          setModal(null);
+        } else if (useApp.getState().streaming.active) {
+          useApp.getState().stop();
+        }
+        return;
+      }
+      if (!mod && event.key === "/" && !isTypingTarget(event.target)) {
+        event.preventDefault();
+        setModal("palette");
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [newChat, setModal, setSurface]);
+
+  if (!booted) {
+    return (
+      <div className="relative grid h-screen place-items-center overflow-hidden bg-surface-0">
+        <Aurora />
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+          className="relative z-10 flex flex-col items-center gap-6"
+        >
+          <motion.div
+            animate={{ scale: [0.96, 1.03, 0.96] }}
+            transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut" }}
+          >
+            <Logo size={62} />
+          </motion.div>
+          <div className="text-center">
+            <div className="font-display text-[13px] font-medium tracking-[-0.01em] text-zinc-200">
+              Waking the constellation
+            </div>
+            <div className="mt-1.5 text-[9.5px] uppercase tracking-[0.24em] text-zinc-600">
+              discovering free models
+            </div>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
+
+  if (fatal) {
+    return (
+      <div className="relative grid h-screen place-items-center overflow-hidden bg-surface-0 p-6">
+        <Aurora />
+        <div className="glass relative z-10 max-w-md rounded-2xl p-6 text-center">
+          <span className="mx-auto grid h-10 w-10 place-items-center rounded-xl border border-rose-400/25 bg-rose-400/10 text-rose-300">
+            <AlertTriangle size={18} />
+          </span>
+          <h1 className="mt-3 font-display text-[16px] font-semibold text-zinc-100">Could not reach the local server</h1>
+          <p className="mt-1.5 text-[12px] leading-relaxed text-zinc-400">{fatal}</p>
+          <p className="mt-2 text-[11px] text-zinc-600">
+            Make sure <code className="text-zinc-400">npm run dev</code> is still running, then retry.
+          </p>
+          <button
+            onClick={() => {
+              bootedOnce = false;
+              void bootstrap();
+            }}
+            className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-[11.5px] font-semibold text-white transition hover:bg-brand-hover active:scale-[0.98]"
+          >
+            <RefreshCw size={12} /> Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className={cn("relative flex h-screen w-full overflow-hidden", settings.reduceMotion && "reduce-motion")}>
+      <Aurora />
+      <Sidebar />
+      <main className="relative z-10 flex h-full min-w-0 flex-1 flex-col">
+        <TopBar />
+        <div
+          key={surface}
+          className="surface-in flex min-h-0 min-w-0 flex-1 flex-col"
+        >
+          {surface === "chat" ? (
+            <div className="flex min-h-0 min-w-0 flex-1">
+              <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+                <ChatView />
+                <Composer />
+              </div>
+              {canvasOpen ? <CanvasPane /> : null}
+            </div>
+          ) : surface === "playground" ? (
+            <PlaygroundView />
+          ) : surface === "builder" ? (
+            <AppBuilderView />
+          ) : surface === "forge" ? (
+            <ForgeView />
+          ) : (
+            <TeamView />
+          )}
+        </div>
+        {streaming.active && surface === "chat" ? (
+          <motion.div
+            layout
+            className="pointer-events-none absolute inset-x-0 top-0 z-30 h-[2px]"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+          >
+            <motion.div
+              className="h-full w-24 rounded-full bg-brand"
+              animate={{ x: ["-100%", "calc(100vw + 100%)"] }}
+              transition={{ duration: 2.2, repeat: Infinity, ease: [0.4, 0, 0.6, 1] }}
+            />
+          </motion.div>
+        ) : null}
+      </main>
+      {surface === "chat" && railOpen ? <ModelRail /> : null}
+      <ModelPicker />
+      <SettingsModal />
+      <CommandPalette />
+      <Panels />
+      <Toasts />
+    </div>
+  );
+}

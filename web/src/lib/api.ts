@@ -1,0 +1,205 @@
+import type {
+  Conversation,
+  ConversationSummary,
+  ContextUsage,
+  LimitEntry,
+  ModelInfo,
+  ProviderInfo,
+  Recommendation,
+  ServerEvent,
+  Settings,
+  ForgeAnalysis,
+} from "./types";
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`/api${path}`, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+  });
+  if (!res.ok) {
+    let message = `HTTP ${res.status}`;
+    try {
+      const body = (await res.json()) as { error?: string };
+      if (body.error) message = body.error;
+    } catch {
+      /* ignore */
+    }
+    throw new Error(message);
+  }
+  return (await res.json()) as T;
+}
+
+export interface Bootstrap {
+  now: number;
+  settings: Settings;
+  providers: ProviderInfo[];
+  models: ModelInfo[];
+  limits: LimitEntry[];
+  conversations: ConversationSummary[];
+  usage: Array<{ key: string; tokensToday: number }>;
+}
+
+export const api = {
+  bootstrap: () => request<Bootstrap>("/bootstrap"),
+  models: () => request<{ models: ModelInfo[]; limits: LimitEntry[]; now: number }>("/models"),
+  refreshModels: (provider?: string) =>
+    request<{ ok?: boolean; count?: number; error?: string }>("/models/refresh", {
+      method: "POST",
+      body: JSON.stringify(provider ? { provider } : {}),
+    }),
+  limits: () => request<{ limits: LimitEntry[]; now: number }>("/limits"),
+  clearLimit: (key: string) =>
+    request<{ cleared: boolean }>(`/limits/${encodeURIComponent(key)}`, { method: "DELETE" }),
+  conversation: (id: string) =>
+    request<{
+      conversation: Conversation;
+      context: ContextUsage | null;
+      limit: LimitEntry | null;
+      recommendation: Recommendation[];
+      now: number;
+    }>(`/conversations/${id}`),
+  conversations: () => request<{ conversations: ConversationSummary[] }>("/conversations"),
+  createConversation: (modelKey?: string) =>
+    request<{ conversation: Conversation }>("/conversations", {
+      method: "POST",
+      body: JSON.stringify({ modelKey }),
+    }),
+  patchConversation: (id: string, patch: Partial<Pick<Conversation, "title" | "modelKey" | "autoRoute">>) =>
+    request<{ conversation: Conversation }>(`/conversations/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(patch),
+    }),
+  deleteConversation: (id: string) =>
+    request<{ deleted: boolean }>(`/conversations/${id}`, { method: "DELETE" }),
+  compact: (id: string) =>
+    request<{ conversation: Conversation; context: ContextUsage; note?: string }>(
+      `/conversations/${id}/compact`,
+      { method: "POST" },
+    ),
+  clearBrief: (id: string) =>
+    request<{ conversation: Conversation }>(`/conversations/${id}/clear-context`, { method: "POST" }),
+  appendMessage: (
+    id: string,
+    message: { role: "user" | "assistant" | "system"; content: string; modelKey?: string },
+  ) =>
+    request<{ conversation: Conversation; context: ContextUsage | null }>(`/conversations/${id}/messages`, {
+      method: "POST",
+      body: JSON.stringify(message),
+    }),
+  forkConversation: (id: string, messageId?: string) =>
+    request<{ conversation: Conversation; forkPoint: number; parentId: string }>(
+      `/conversations/${id}/fork`,
+      { method: "POST", body: JSON.stringify({ messageId }) },
+    ),
+  pinMessage: (id: string, messageId: string, pinned: boolean) =>
+    request<{ conversation: Conversation; context: ContextUsage | null }>(
+      `/conversations/${id}/messages/${messageId}`,
+      { method: "PATCH", body: JSON.stringify({ pinned }) },
+    ),
+  exportBuild: (name: string, html: string, brief?: string) =>
+    request<{ dir: string; file: string }>("/builds/export", {
+      method: "POST",
+      body: JSON.stringify({ name, html, brief }),
+    }),
+  shareConversation: (id: string) =>
+    request<{ token: string; url: string }>(`/conversations/${id}/share`, { method: "POST" }),
+  forgeAnalyze: (reference: string) =>
+    request<{ reference: ForgeAnalysis }>("/forge/analyze", {
+      method: "POST",
+      body: JSON.stringify({ reference }),
+    }),
+  teamWorkspace: () => request<{ root: string; files: string[] }>("/team/workspace"),
+  recommend: (conversationId: string, modelKey?: string, allowPaid = false) =>
+    request<{ recommendations: Recommendation[]; context: ContextUsage; now: number }>(
+      `/recommend?conversationId=${encodeURIComponent(conversationId)}${modelKey ? `&modelKey=${encodeURIComponent(modelKey)}` : ""}${allowPaid ? "&allowPaid=1" : ""}`,
+    ),
+  settings: (patch: Partial<Settings>) =>
+    request<{ settings: Settings }>("/settings", { method: "PATCH", body: JSON.stringify(patch) }),
+  saveKey: (provider: string, key: string) =>
+    request<{ key: { provider: string; configured: boolean; source: string | null }; provider: ProviderInfo }>(
+      `/keys/${provider}`,
+      { method: "PUT", body: JSON.stringify({ key }) },
+    ),
+  removeKey: (provider: string) =>
+    request<{ key: { configured: boolean }; provider: ProviderInfo }>(`/keys/${provider}`, {
+      method: "DELETE",
+    }),
+  testKey: (provider: string, key?: string) =>
+    request<{ ok: boolean; latencyMs: number; modelCount?: number; sample?: string[]; error?: string }>(
+      `/keys/${provider}/test`,
+      { method: "POST", body: JSON.stringify({ key }) },
+    ),
+};
+
+export interface StreamHandlers {
+  onEvent: (event: ServerEvent) => void;
+  onError?: (error: Error) => void;
+  signal?: AbortSignal;
+}
+
+/** POST + SSE. EventSource can't send a body, so we parse the stream ourselves. */
+export async function streamSse<T>(
+  path: string,
+  body: Record<string, unknown>,
+  handlers: { onEvent: (event: T) => void; onError?: (error: Error) => void; signal?: AbortSignal },
+): Promise<void> {
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
+      body: JSON.stringify(body),
+      signal: handlers.signal,
+    });
+  } catch (error) {
+    if ((error as Error).name === "AbortError") return;
+    handlers.onError?.(error as Error);
+    return;
+  }
+
+  if (!res.ok || !res.body) {
+    let message = `Request failed (${res.status})`;
+    try {
+      const json = (await res.json()) as { error?: string };
+      if (json.error) message = json.error;
+    } catch {
+      /* ignore */
+    }
+    handlers.onError?.(new Error(message));
+    return;
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let idx: number;
+      while ((idx = buffer.indexOf("\n\n")) >= 0) {
+        const chunk = buffer.slice(0, idx);
+        buffer = buffer.slice(idx + 2);
+        for (const line of chunk.split("\n")) {
+          if (!line.startsWith("data:")) continue;
+          const payload = line.slice(5).trim();
+          if (!payload) continue;
+          try {
+            handlers.onEvent(JSON.parse(payload) as T);
+          } catch {
+            /* skip malformed frame */
+          }
+        }
+      }
+    }
+  } catch (error) {
+    if ((error as Error).name !== "AbortError") handlers.onError?.(error as Error);
+  }
+}
+
+/** Chat keeps its own wrapper so call sites stay typed against ServerEvent. */
+export async function streamChat(body: Record<string, unknown>, handlers: StreamHandlers): Promise<void> {
+  await streamSse<ServerEvent>("/chat", body, handlers);
+}

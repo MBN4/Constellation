@@ -1,0 +1,651 @@
+import { useEffect, useMemo, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  AlertTriangle,
+  ArrowUpRight,
+  Brain,
+  Check,
+  Download,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Loader2,
+  Lock,
+  Settings2,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
+  Wrench,
+  X,
+  Zap,
+} from "lucide-react";
+import { useApp } from "@/lib/store";
+import type { ProviderInfo } from "@/lib/types";
+import { cn } from "@/lib/utils";
+import { ProviderMark } from "./ProviderMark";
+import { Logo } from "./Logo";
+
+type Tab = "providers" | "preferences" | "data";
+
+export function SettingsModal() {
+  const open = useApp((s) => s.modal === "settings");
+  const setModal = useApp((s) => s.setModal);
+  const [tab, setTab] = useState<Tab>("providers");
+
+  useEffect(() => {
+    if (open) setTab("providers");
+  }, [open]);
+
+  return (
+    <AnimatePresence>
+      {open ? (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/75 p-3 backdrop-blur-md sm:p-6"
+          onClick={() => setModal(null)}
+        >
+          <motion.div
+            initial={{ opacity: 0, y: 20, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 14, scale: 0.99 }}
+            transition={{ type: "spring", stiffness: 360, damping: 32 }}
+            onClick={(event) => event.stopPropagation()}
+            className="glass-deep flex h-[min(84vh,720px)] w-full max-w-[900px] overflow-hidden rounded-2xl"
+          >
+            <div className="hidden w-[190px] shrink-0 flex-col border-r border-line-2 bg-surface-1 p-3 sm:flex">
+              <div className="mb-5 flex items-center gap-2 px-1 pt-1">
+                <Logo size={24} />
+                <span className="font-display text-[12.5px] font-semibold text-zinc-100">Settings</span>
+              </div>
+              {(
+                [
+                  { id: "providers", label: "Providers", icon: KeyRound },
+                  { id: "preferences", label: "Preferences", icon: Settings2 },
+                  { id: "data", label: "Data & privacy", icon: ShieldCheck },
+                ] as Array<{ id: Tab; label: string; icon: typeof KeyRound }>
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  onClick={() => setTab(item.id)}
+                  className={cn(
+                    "mb-0.5 flex items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[11.5px] transition-colors",
+                    tab === item.id
+                      ? "bg-surface-5 text-zinc-100"
+                      : "text-zinc-500 hover:bg-overlay/[3%] hover:text-zinc-300",
+                  )}
+                >
+                  <item.icon size={13} /> {item.label}
+                </button>
+              ))}
+              <div className="mt-auto rounded-lg border border-line-2 bg-surface-1 p-2.5">
+                <div className="flex items-center gap-1 text-[9px] uppercase tracking-[0.14em] text-zinc-600">
+                  <Lock size={9} /> Local only
+                </div>
+                <p className="mt-1 text-[9.5px] leading-relaxed text-zinc-600">
+                  Keys are sealed with AES-256-GCM on this machine. They are never logged or sent anywhere except your chosen provider.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex min-w-0 flex-1 flex-col">
+              <div className="flex items-center gap-2 border-b border-line-2 px-4 py-3">
+                <span className="font-display text-[13px] font-medium text-zinc-100">
+                  {tab === "providers" ? "Providers" : tab === "preferences" ? "Preferences" : "Data & privacy"}
+                </span>
+                <span className="text-[10px] text-zinc-600">
+                  {tab === "providers" ? "free tiers first, paid optional" : tab === "preferences" ? "routing & interface" : "local-first by design"}
+                </span>
+                <div className="ml-auto flex items-center gap-1 sm:hidden">
+                  <button
+                    onClick={() => setTab(tab === "providers" ? "preferences" : tab === "preferences" ? "data" : "providers")}
+                    className="rounded-md border border-overlay/10 px-2 py-1 text-[10px] text-zinc-400"
+                  >
+                    next tab
+                  </button>
+                </div>
+                <button
+                  onClick={() => setModal(null)}
+                  className="grid h-7 w-7 place-items-center rounded-lg text-zinc-500 transition hover:bg-overlay/5 hover:text-zinc-200"
+                  aria-label="Close settings"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+
+              <div className="scroll-thin flex-1 overflow-y-auto p-3 sm:p-4">
+                {tab === "providers" ? <ProvidersTab /> : null}
+                {tab === "preferences" ? <PreferencesTab /> : null}
+                {tab === "data" ? <DataTab /> : null}
+              </div>
+            </div>
+          </motion.div>
+        </motion.div>
+      ) : null}
+    </AnimatePresence>
+  );
+}
+
+function ProvidersTab() {
+  const providers = useApp((s) => s.providers);
+  return (
+    <div className="flex flex-col gap-2.5">
+      <div className="mb-1 rounded-xl border border-[#3ddc97]/20 bg-mint/[0.06] px-3 py-2.5 text-[10.5px] leading-relaxed text-mint/80">
+        <span className="inline-flex items-center gap-1 font-medium text-emerald-300/90">
+          <Sparkles size={10} /> Start with OpenRouter
+        </span>{" "}
+        — one key unlocks a rotating catalogue of genuinely free models. Add Gemini, Groq, Cerebras,
+        SambaNova or NVIDIA for extra daily quota, or run Ollama locally for unlimited offline use.
+      </div>
+      {providers.map((provider) => (
+        <ProviderCard key={provider.id} provider={provider} />
+      ))}
+    </div>
+  );
+}
+
+function ProviderCard({ provider }: { provider: ProviderInfo }) {
+  const saveKey = useApp((s) => s.saveKey);
+  const removeKey = useApp((s) => s.removeKey);
+  const testKey = useApp((s) => s.testKey);
+  const toast = useApp((s) => s.toast);
+
+  const [value, setValue] = useState("");
+  const [reveal, setReveal] = useState(false);
+  const [busy, setBusy] = useState<"save" | "test" | null>(null);
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const isEnv = provider.keySource === "env";
+  const isLocal = provider.id === "ollama";
+
+  const save = async () => {
+    if (!value.trim()) {
+      toast({ title: "Paste a key first", tone: "warn" });
+      return;
+    }
+    setBusy("save");
+    const ok = await saveKey(provider.id, value.trim());
+    setBusy(null);
+    if (ok) {
+      setValue("");
+      setResult({ ok: true, text: "Connected" });
+    }
+  };
+
+  const test = async () => {
+    setBusy("test");
+    const outcome = await testKey(provider.id, value.trim() || undefined);
+    setBusy(null);
+    setResult({
+      ok: outcome.ok,
+      text: outcome.ok
+        ? `${outcome.modelCount ?? 0} models · ${outcome.latencyMs}ms`
+        : outcome.error ?? "Failed",
+    });
+  };
+
+  return (
+    <div className="rounded-xl border border-overlay/7 bg-overlay/[2%] p-3">
+      <div className="flex items-start gap-2.5">
+        <ProviderMark provider={provider.id} size="md" muted={!provider.usable} />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[12px] font-medium text-zinc-100">{provider.name}</span>
+            {provider.freeTier ? (
+              <span className="rounded border border-emerald-400/15 bg-emerald-400/[0.06] px-1 py-px text-[8px] font-medium uppercase tracking-wider text-emerald-300/80">
+                free tier
+              </span>
+            ) : (
+              <span className="rounded border border-zinc-500/20 bg-overlay/[3%] px-1 py-px text-[8px] uppercase tracking-wider text-zinc-500">
+                paid api
+              </span>
+            )}
+            {provider.usable ? (
+              <span className="inline-flex items-center gap-1 text-[9px] text-emerald-300/80">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                {isLocal ? "local models found" : "connected"}
+              </span>
+            ) : null}
+            {provider.health && !provider.health.ok ? (
+              <span className="inline-flex items-center gap-0.5 text-[9px] text-rose-300/70">
+                <AlertTriangle size={8} /> last call failed
+              </span>
+            ) : null}
+            {provider.health?.latencyMs ? (
+              <span className="text-[9px] text-zinc-600">{provider.health.latencyMs}ms</span>
+            ) : null}
+          </div>
+          <p className="mt-0.5 text-[10px] leading-relaxed text-zinc-500">{provider.blurb}</p>
+        </div>
+        <a
+          href={provider.keysUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex shrink-0 items-center gap-0.5 rounded-md px-1.5 py-1 text-[9.5px] text-zinc-500 transition hover:bg-overlay/5 hover:text-zinc-200"
+        >
+          get key <ArrowUpRight size={9} />
+        </a>
+      </div>
+
+      {isLocal ? (
+        <div className="mt-2.5 flex flex-wrap items-center gap-2">
+          <code className="flex-1 truncate rounded-lg border border-overlay/6 bg-black/25 px-2 py-1.5 font-mono text-[10px] text-zinc-400">
+            {provider.baseUrl}
+          </code>
+          <button
+            onClick={test}
+            disabled={busy !== null}
+            className="inline-flex items-center gap-1 rounded-lg border border-overlay/10 bg-overlay/[4%] px-2 py-1.5 text-[10px] text-zinc-300 transition hover:bg-overlay/7 disabled:opacity-50"
+          >
+            {busy === "test" ? <Loader2 size={10} className="animate-spin" /> : <Zap size={10} />}
+            Check connection
+          </button>
+        </div>
+      ) : isEnv ? (
+        <div className="mt-2.5 flex items-center gap-2 rounded-lg border border-cyan-400/15 bg-cyan-400/[0.04] px-2.5 py-2 text-[10px] text-cyan-200/80">
+          <ShieldCheck size={12} />
+          Using <code className="font-mono text-cyan-100/90">{provider.id === "github" ? "GITHUB_TOKEN" : `${provider.id.toUpperCase()}_API_KEY`}</code> from the environment.
+          <button onClick={test} className="ml-auto rounded border border-overlay/10 px-1.5 py-0.5 text-[9px] text-zinc-300 hover:bg-overlay/5">
+            test
+          </button>
+        </div>
+      ) : (
+        <div className="mt-2.5 flex flex-col gap-2 sm:flex-row">
+          <div className="flex flex-1 items-center gap-1.5 rounded-lg border border-overlay/7 bg-black/20 px-2 py-1.5 focus-within:border-violet-400/30">
+            <KeyRound size={11} className="shrink-0 text-zinc-600" />
+            <input
+              type={reveal ? "text" : "password"}
+              value={value}
+              onChange={(event) => setValue(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") void save();
+              }}
+              placeholder={provider.configured ? `Saved key ${provider.keyHint ?? ""} — paste to replace` : "Paste API key…"}
+              className="w-full bg-transparent font-mono text-[10.5px] text-zinc-200 placeholder:text-zinc-600 focus:outline-none"
+              spellCheck={false}
+              autoComplete="off"
+            />
+            <button
+              onClick={() => setReveal((v) => !v)}
+              className="shrink-0 text-zinc-600 transition hover:text-zinc-300"
+              aria-label={reveal ? "Hide key" : "Show key"}
+            >
+              {reveal ? <EyeOff size={11} /> : <Eye size={11} />}
+            </button>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={save}
+              disabled={busy !== null || !value.trim()}
+              className="inline-flex items-center gap-1 rounded-lg bg-brand px-2.5 py-1.5 text-[10px] font-semibold text-white transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {busy === "save" ? <Loader2 size={10} className="animate-spin" /> : <Check size={10} />}
+              Save
+            </button>
+            <button
+              onClick={test}
+              disabled={busy !== null || (!value.trim() && !provider.configured)}
+              className="inline-flex items-center gap-1 rounded-lg border border-overlay/10 bg-overlay/[3%] px-2 py-1.5 text-[10px] text-zinc-400 transition hover:text-zinc-100 disabled:opacity-40"
+            >
+              {busy === "test" ? <Loader2 size={10} className="animate-spin" /> : <Zap size={10} />}
+              Test
+            </button>
+            {provider.configured && provider.keySource === "store" ? (
+              <button
+                onClick={() => void removeKey(provider.id)}
+                className="grid h-6 w-6 place-items-center rounded-md text-zinc-600 transition hover:bg-rose-500/10 hover:text-rose-300"
+                title="Remove saved key"
+              >
+                <Trash2 size={10} />
+              </button>
+            ) : null}
+          </div>
+        </div>
+      )}
+
+      {result ? (
+        <div className={cn("mt-1.5 text-[9.5px]", result.ok ? "text-emerald-300/80" : "text-rose-300/80")}>
+          {result.text}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function PreferencesTab() {
+  const settings = useApp((s) => s.settings);
+  const updateSettings = useApp((s) => s.updateSettings);
+  const models = useApp((s) => s.models);
+  const providers = useApp((s) => s.providers);
+  const usable = useMemo(() => new Set(providers.filter((p) => p.usable).map((p) => p.id)), [providers]);
+  const sorted = useMemo(
+    () =>
+      [...models].sort((a, b) => {
+        const ua = Number(usable.has(a.provider));
+        const ub = Number(usable.has(b.provider));
+        if (ua !== ub) return ub - ua;
+        if (a.free !== b.free) return Number(b.free) - Number(a.free);
+        return b.quality - a.quality;
+      }),
+    [models, usable],
+  );
+
+  const theme = useApp((s) => s.theme);
+  const setTheme = useApp((s) => s.setTheme);
+  const scale = useApp((s) => s.typeScale);
+  const setTypeScale = useApp((s) => s.setTypeScale);
+
+  return (
+    <div className="flex flex-col gap-2.5">
+      <div className="rounded-xl border border-overlay/7 bg-overlay/[2%] p-3">
+        <div className="text-[11.5px] font-medium text-zinc-200">Appearance</div>
+        <p className="mt-0.5 text-[10px] text-zinc-500">Ink is the default dark surface; Bone is the light one; Contrast is for glare and long sessions.</p>
+        <div className="mt-2 grid grid-cols-3 gap-1.5">
+          {(
+            [
+              { id: "dark", label: "Ink", swatch: "#08090c", dot: "#5b6cff" },
+              { id: "light", label: "Bone", swatch: "#f1f0ea", dot: "#3d4ce0" },
+              { id: "contrast", label: "Contrast", swatch: "#000000", dot: "#ffffff" },
+            ] as const
+          ).map((preset) => (
+            <button
+              key={preset.id}
+              onClick={() => setTheme(preset.id)}
+              aria-pressed={theme === preset.id}
+              className={cn(
+                "rounded-lg border p-1.5 text-left transition",
+                theme === preset.id
+                  ? "border-violet-400/45 bg-violet-400/[0.08]"
+                  : "border-overlay/8 hover:border-overlay/16",
+              )}
+            >
+              <span
+                className="flex h-8 items-end justify-between rounded border border-overlay/10 px-1.5 pb-1.5"
+                style={{ background: preset.swatch }}
+              >
+                <span className="h-1 w-5 rounded-full" style={{ background: "rgba(140,140,140,.5)" }} />
+                <span className="h-1.5 w-1.5 rounded-full" style={{ background: preset.dot }} />
+              </span>
+              <span className="mt-1 block text-[10px] font-medium text-zinc-300">{preset.label}</span>
+            </button>
+          ))}
+        </div>
+        <div className="mt-3 flex items-center justify-between">
+          <div>
+            <div className="text-[11px] font-medium text-zinc-300">Type scale</div>
+            <p className="mt-0.5 text-[10px] text-zinc-500">Density of the reading surface.</p>
+          </div>
+          <div className="seg">
+            {(["compact", "regular", "comfortable"] as const).map((value) => (
+              <button key={value} data-active={scale === value} onClick={() => setTypeScale(value)}>
+                <span className="capitalize">{value}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <Toggle
+        title="Auto-failover"
+        detail="When a model hits a limit, instantly hand the full thread to the best model with quota left."
+        checked={settings.autoRoute}
+        onChange={(value) => void updateSettings({ autoRoute: value })}
+      />
+      <Toggle
+        title="Show reasoning traces"
+        detail="Display thinking tokens from reasoning models as a collapsible block."
+        checked={settings.showReasoning}
+        onChange={(value) => void updateSettings({ showReasoning: value })}
+      />
+      <Toggle
+        title="Agent tools"
+        detail="Let models use calculator, clock, Wikipedia and web-fetch tools. Adds a few seconds per call."
+        checked={settings.toolsEnabled}
+        onChange={(value) => void updateSettings({ toolsEnabled: value })}
+        icon={<Wrench size={12} />}
+      />
+      <Toggle
+        title="Send with Enter"
+        detail="Off means ⌘/Ctrl+Enter sends, Enter adds a newline."
+        checked={settings.sendOnEnter}
+        onChange={(value) => void updateSettings({ sendOnEnter: value })}
+      />
+      <Toggle
+        title="Reduce motion"
+        detail="Calms aurora drift and entrance animations."
+        checked={settings.reduceMotion}
+        onChange={(value) => void updateSettings({ reduceMotion: value })}
+      />
+
+      <div className="rounded-xl border border-overlay/7 bg-overlay/[2%] p-3">
+        <div className="text-[11.5px] font-medium text-zinc-200">Default model for new threads</div>
+        <p className="mt-0.5 text-[10px] text-zinc-500">
+          Threads remember their own model — this is only where a fresh thread starts.
+        </p>
+        <select
+          value={settings.defaultModelKey ?? ""}
+          onChange={(event) => void updateSettings({ defaultModelKey: event.target.value || null })}
+          className="mt-2 w-full rounded-lg border border-overlay/8 bg-surface-2 px-2 py-2 text-[11px] text-zinc-200 outline-none focus:border-violet-400/40"
+        >
+          <option value="">Auto — strongest free model with quota</option>
+          {sorted.slice(0, 80).map((model) => (
+            <option key={model.key} value={model.key} disabled={!usable.has(model.provider) && model.provider !== "ollama"}>
+              {model.name} · {model.provider} {model.free ? "· free" : "· paid"}
+              {!usable.has(model.provider) ? " · no key" : ""}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="rounded-xl border border-overlay/7 bg-overlay/[2%] p-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <div className="text-[11.5px] font-medium text-zinc-200">Auto-compact threshold</div>
+            <p className="mt-0.5 text-[10px] text-zinc-500">
+              Fold older turns into a continuity brief once the thread passes this share of the context window.
+            </p>
+          </div>
+          <span className="rounded-md border border-overlay/8 bg-overlay/[3%] px-1.5 py-0.5 font-mono text-[10px] text-violet-200">
+            {Math.round(settings.compactAt * 100)}%
+          </span>
+        </div>
+        <input
+          type="range"
+          min={45}
+          max={95}
+          step={1}
+          value={Math.round(settings.compactAt * 100)}
+          onChange={(event) => void updateSettings({ compactAt: Number(event.target.value) / 100 })}
+          className="mt-3 w-full"
+          style={{ "--value": `${((settings.compactAt * 100 - 45) / 50) * 100}%` } as React.CSSProperties}
+        />
+        <div className="mt-1 flex justify-between text-[8.5px] text-zinc-600">
+          <span>45% — compact early</span>
+          <span>95% — ride the edge</span>
+        </div>
+      </div>
+
+      <div className="flex items-start gap-2 rounded-xl border border-violet-400/15 bg-violet-400/[0.03] p-3 text-[10px] leading-relaxed text-zinc-400">
+        <Brain size={13} className="mt-0.5 shrink-0 text-violet-300" />
+        <span>
+          Compaction uses a fast free model to write a structured brief of the thread — goals, facts, decisions,
+          open threads. Every subsequent model receives it, so switching never loses the plot.
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function DataTab() {
+  const conversation = useApp((s) => s.conversation);
+  const conversations = useApp((s) => s.conversations);
+  const models = useApp((s) => s.models);
+  const limits = useApp((s) => s.limits);
+  const compactThread = useApp((s) => s.compactThread);
+  const clearBrief = useApp((s) => s.clearBrief);
+  const clearLimit = useApp((s) => s.clearLimit);
+  const deleteConversation = useApp((s) => s.deleteConversation);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const exportThread = () => {
+    if (!conversation) return;
+    const lines = [`# ${conversation.title}`, "", `_Exported from Constellation · ${new Date().toLocaleString()}_`, ""];
+    if (conversation.brief) lines.push(`> **Continuity brief:** ${conversation.brief.replace(/\n/g, "\n> ")}`, "");
+    for (const message of conversation.messages) {
+      const label = message.role === "user" ? "You" : `Assistant${message.modelKey ? ` (${message.modelKey})` : ""}`;
+      lines.push(`## ${label}`, "", message.content, "");
+    }
+    const blob = new Blob([lines.join("\n")], { type: "text/markdown" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `${conversation.title.replace(/[^\w\- ]+/g, "").slice(0, 60) || "thread"}.md`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="flex flex-col gap-2.5">
+      <div className="grid grid-cols-3 gap-2">
+        {[
+          { label: "Threads", value: conversations.length },
+          { label: "Models", value: models.length },
+          { label: "Free", value: models.filter((m) => m.free).length },
+        ].map((stat) => (
+          <div key={stat.label} className="rounded-xl border border-overlay/6 bg-overlay/[2%] p-3">
+            <div className="font-display text-[18px] font-semibold text-zinc-100">{stat.value}</div>
+            <div className="text-[9px] uppercase tracking-[0.14em] text-zinc-600">{stat.label}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="rounded-xl border border-overlay/7 bg-overlay/[2%] p-3">
+        <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-zinc-200">
+          <ShieldCheck size={12} className="text-emerald-300" /> Privacy model
+        </div>
+        <ul className="mt-1.5 space-y-1 text-[10px] leading-relaxed text-zinc-500">
+          <li>• API keys are encrypted at rest with AES-256-GCM using a per-install machine key.</li>
+          <li>• Conversations live in a local JSON store under <code className="text-zinc-400">./data</code>.</li>
+          <li>• Prompts go only to the provider currently generating — never to a Constellation server.</li>
+          <li>• No telemetry, no accounts, no cloud sync.</li>
+        </ul>
+      </div>
+
+      {conversation ? (
+        <div className="rounded-xl border border-overlay/7 bg-overlay/[2%] p-3">
+          <div className="text-[11.5px] font-medium text-zinc-200">Current thread</div>
+          <p className="mt-0.5 truncate text-[10px] text-zinc-500">
+            {conversation.title} · {conversation.messages.length} messages
+            {conversation.brief ? ` · brief covers ${conversation.compactedUpTo ?? 0} turns` : ""}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            <button
+              onClick={exportThread}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-overlay/10 bg-overlay/[3%] px-2.5 py-1.5 text-[10px] text-zinc-300 transition hover:bg-overlay/6"
+            >
+              <Download size={10} /> Export Markdown
+            </button>
+            <button
+              onClick={() => void compactThread()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-overlay/10 bg-overlay/[3%] px-2.5 py-1.5 text-[10px] text-zinc-300 transition hover:bg-overlay/6"
+            >
+              <Sparkles size={10} /> Compact memory
+            </button>
+            {conversation.brief ? (
+              <button
+                onClick={() => void clearBrief()}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-overlay/10 bg-overlay/[3%] px-2.5 py-1.5 text-[10px] text-zinc-300 transition hover:bg-overlay/6"
+              >
+                <X size={10} /> Drop brief
+              </button>
+            ) : null}
+            <button
+              onClick={() => {
+                if (confirmDelete) {
+                  void deleteConversation(conversation.id);
+                  setConfirmDelete(false);
+                } else {
+                  setConfirmDelete(true);
+                  setTimeout(() => setConfirmDelete(false), 2500);
+                }
+              }}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[10px] transition",
+                confirmDelete
+                  ? "border-rose-400/40 bg-rose-500/10 text-rose-200"
+                  : "border-overlay/10 bg-overlay/[3%] text-zinc-400 hover:border-rose-400/25 hover:text-rose-300",
+              )}
+            >
+              <Trash2 size={10} /> {confirmDelete ? "Click to confirm" : "Delete thread"}
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      <div className="rounded-xl border border-overlay/7 bg-overlay/[2%] p-3">
+        <div className="text-[11.5px] font-medium text-zinc-200">Cooldowns</div>
+        <p className="mt-0.5 text-[10px] text-zinc-500">
+          Clear local cooldowns if you know a provider's quota has reset early (for example after adding credits).
+        </p>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {limits.length === 0 ? (
+            <span className="text-[10px] text-emerald-300/70">No active cooldowns.</span>
+          ) : (
+            limits.map((limit) => (
+              <button
+                key={limit.key}
+                onClick={() => void clearLimit(limit.key)}
+                className="inline-flex items-center gap-1 rounded-lg border border-amber-400/15 bg-amber-400/[0.04] px-2 py-1 text-[9.5px] text-amber-200/80 transition hover:bg-amber-400/[0.09]"
+                title={limit.message}
+              >
+                <X size={9} /> {limit.accountWide ? `${limit.provider} acct` : limit.model.split("/").pop()}
+              </button>
+            ))
+          )}
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-overlay/5 bg-overlay/[1.5%] p-3 text-[9.5px] leading-relaxed text-zinc-600">
+        <div className="flex items-center gap-1 text-zinc-500">
+          <Lock size={9} /> Local server
+        </div>
+        <p className="mt-1">
+          Constellation runs entirely on this machine. Back up the <code>./data</code> folder to keep your threads and
+          encrypted keys; delete it to reset everything. Free-tier quotas are estimates, refined by provider headers on
+          every call.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function Toggle({
+  title,
+  detail,
+  checked,
+  onChange,
+  icon,
+}: {
+  title: string;
+  detail: string;
+  checked: boolean;
+  onChange: (value: boolean) => void;
+  icon?: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-center gap-3 rounded-xl border border-overlay/7 bg-overlay/[2%] p-3">
+      {icon ? (
+        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-overlay/7 bg-overlay/[3%] text-cyan-300/80">
+          {icon}
+        </span>
+      ) : null}
+      <div className="min-w-0 flex-1">
+        <div className="text-[11.5px] font-medium text-zinc-200">{title}</div>
+        <p className="mt-0.5 text-[10px] leading-relaxed text-zinc-500">{detail}</p>
+      </div>
+      <button className="switch" data-on={checked} onClick={() => onChange(!checked)} aria-label={title}>
+        <span />
+      </button>
+    </div>
+  );
+}

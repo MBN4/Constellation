@@ -1,0 +1,90 @@
+import path from "node:path";
+import http from "node:http";
+import type { NextFunction, Request, Response } from "express";
+import { loadEnv, config } from "./env.js";
+
+loadEnv();
+
+const express = (await import("express")).default;
+const { api } = await import("./routes.js");
+const { store } = await import("./store.js");
+const { registry } = await import("./registry.js");
+const { PROVIDERS } = await import("./providers/index.js");
+const { handleForge, handleForgeAnalyze } = await import("./forge.js");
+const { handleTeamRun, listWorkspace } = await import("./team.js");
+
+// Forge (reference → original implementation) and Team (local agents).
+api.post("/forge/analyze", handleForgeAnalyze);
+api.post("/forge", handleForge);
+api.post("/team/run", handleTeamRun);
+api.get("/team/workspace", (_req: Request, res: Response) => {
+  res.json(listWorkspace());
+});
+
+const app = express();
+app.disable("x-powered-by");
+app.use(express.json({ limit: "30mb" }));
+app.use("/api", api);
+
+// Read-only thread snapshots created with "Copy share link".
+app.get("/share/:token", async (req: Request, res: Response) => {
+  const { readShare } = await import("./extras.js");
+  const token = Array.isArray(req.params.token) ? req.params.token[0] : req.params.token;
+  const html = readShare(token);
+  if (!html) {
+    res.status(404).send("This share link no longer exists.");
+    return;
+  }
+  res.type("html").send(html);
+});
+
+const server = http.createServer(app);
+
+if (config.isProd) {
+  const dist = path.resolve(process.cwd(), "web/dist");
+  app.use(
+    express.static(dist, {
+      index: false,
+      maxAge: "1h",
+      setHeaders: (res, file) => {
+        if (file.endsWith("index.html")) res.setHeader("Cache-Control", "no-cache");
+      },
+    }),
+  );
+  app.use((req, res, next) => {
+    if (req.method !== "GET" || req.path.startsWith("/api")) return next();
+    res.sendFile(path.join(dist, "index.html"));
+  });
+} else {
+  const { createServer } = await import("vite");
+  const vite = await createServer({
+    configFile: path.resolve(process.cwd(), "vite.config.ts"),
+    server: { middlewareMode: true, hmr: { server } },
+    appType: "spa",
+  });
+  app.use(vite.middlewares);
+}
+
+app.use((error: Error, _req: Request, res: Response, _next: NextFunction) => {
+  console.error("[server]", error);
+  if (res.headersSent) return;
+  res.status(500).json({ error: error.message });
+});
+
+server.listen(config.port, config.host, () => {
+  const configured = Object.values(PROVIDERS).filter((p) => store.getKey(p.id));
+  const free = registry.models().filter((m) => m.free).length;
+  const line = "─".repeat(58);
+  console.log(`\n\x1b[38;5;141m${line}\x1b[0m`);
+  console.log("\x1b[1m  C O N S T E L L A T I O N\x1b[0m  \x1b[2mone thread, every model\x1b[0m");
+  console.log(`\x1b[38;5;141m${line}\x1b[0m`);
+  console.log(`  \x1b[36m→\x1b[0m http://localhost:${config.port}`);
+  console.log(`  \x1b[2mmodels:\x1b[0m ${registry.models().length} (${free} free)   \x1b[2mdata:\x1b[0m ${config.dataDir}`);
+  console.log(
+    `  \x1b[2mproviders with keys:\x1b[0m ${configured.length ? configured.map((p) => p.name).join(", ") : "none — preview mode"}`,
+  );
+  console.log(`\x1b[38;5;141m${line}\x1b[0m\n`);
+
+  // Discover live catalogues in the background; never block the first paint.
+  registry.refreshAll().catch(() => {});
+});
