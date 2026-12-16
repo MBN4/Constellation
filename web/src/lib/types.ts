@@ -99,6 +99,29 @@ export interface Conversation {
   forkedAt?: number;
 }
 
+export interface SearchHit {
+  messageId: string;
+  role: ChatMessage["role"];
+  excerpt: string;
+  at: number;
+  modelKey?: string;
+}
+
+export interface SearchConversation {
+  id: string;
+  title: string;
+  modelKey: string;
+  updatedAt: number;
+  titleMatch: boolean;
+  hits: SearchHit[];
+}
+
+export interface SearchResponse {
+  query: string;
+  total: number;
+  conversations: SearchConversation[];
+}
+
 export interface ConversationSummary {
   id: string;
   title: string;

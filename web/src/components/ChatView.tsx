@@ -10,6 +10,8 @@ export function ChatView() {
   const conversation = useApp((s) => s.conversation);
   const streaming = useApp((s) => s.streaming);
   const context = useApp((s) => s.context);
+  const focusMessageId = useApp((s) => s.focusMessageId);
+  const focusMessage = useApp((s) => s.focusMessage);
   const clearBrief = useApp((s) => s.clearBrief);
   const messages = conversation?.messages ?? [];
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -50,6 +52,21 @@ export function ChatView() {
     });
     // Only when the thread itself changes — not on every message.
   }, [conversation?.id]);
+
+  // Jump to a message chosen from full-text search, then fade the marker.
+  useEffect(() => {
+    if (!focusMessageId) return;
+    stick.current = false;
+    const timer = window.setTimeout(() => {
+      const node = scrollRef.current?.querySelector<HTMLElement>(`[data-mid="${focusMessageId}"]`);
+      node?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }, 60);
+    const clear = window.setTimeout(() => focusMessage(null), 2800);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(clear);
+    };
+  }, [focusMessageId, conversation?.id, focusMessage]);
 
   return (
     <div ref={scrollRef} className="scroll-thin relative flex-1 overflow-y-auto overflow-x-hidden">
@@ -107,12 +124,20 @@ export function ChatView() {
 
             <div className="flex flex-col gap-6">
               {messages.map((message, index) => (
-                <Message
+                <div
                   key={message.id}
-                  message={message}
-                  isLast={index === messages.length - 1}
-                  isStreaming={streaming.active && index === messages.length - 1}
-                />
+                  data-mid={message.id}
+                  className={cn(
+                    "scroll-mt-24 rounded-2xl transition-colors duration-500",
+                    focusMessageId === message.id && "-mx-2 bg-brand/[0.04] px-2 ring-1 ring-brand/25",
+                  )}
+                >
+                  <Message
+                    message={message}
+                    isLast={index === messages.length - 1}
+                    isStreaming={streaming.active && index === messages.length - 1}
+                  />
+                </div>
               ))}
             </div>
 

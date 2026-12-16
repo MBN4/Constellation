@@ -141,6 +141,8 @@ interface AppStore {
   models: ModelInfo[];
   conversations: ConversationSummary[];
   conversation: Conversation | null;
+  focusMessageId: string | null;
+  paletteSeed: string;
   context: ContextUsage | null;
   recommendations: Recommendation[];
   limits: LimitEntry[];
@@ -170,6 +172,8 @@ interface AppStore {
   refreshLimits: () => Promise<void>;
   refreshRecommendations: () => Promise<void>;
   loadConversation: (id: string) => Promise<void>;
+  focusMessage: (id: string | null) => void;
+  setPaletteSeed: (seed: string) => void;
   newChat: () => void;
   deleteConversation: (id: string) => Promise<void>;
   renameConversation: (title: string) => Promise<void>;
@@ -547,6 +551,8 @@ export const useApp = create<AppStore>((set, get) => ({
   models: [],
   conversations: [],
   conversation: null,
+  focusMessageId: null,
+  paletteSeed: "",
   context: null,
   recommendations: [],
   limits: [],
@@ -674,6 +680,10 @@ export const useApp = create<AppStore>((set, get) => ({
     }
   },
 
+  focusMessage: (id) => set({ focusMessageId: id }),
+
+  setPaletteSeed: (seed) => set({ paletteSeed: seed }),
+
   loadConversation: async (id) => {
     if (get().streaming.active) get().stop();
     try {
@@ -684,6 +694,7 @@ export const useApp = create<AppStore>((set, get) => ({
         recommendations: data.recommendation,
         activeLimit: null,
         sidebarOpen: false,
+        surface: "chat",
       });
       void get().refreshRecommendations();
     } catch (error) {

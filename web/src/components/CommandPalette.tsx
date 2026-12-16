@@ -13,6 +13,7 @@ import {
   GitCompare,
   Hammer,
   Layers,
+  MessageSquare,
   PanelLeft,
   PanelRight,
   Pin,
@@ -30,6 +31,7 @@ import {
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { api } from "@/lib/api";
+import type { SearchConversation } from "@/lib/types";
 import { cn, familyLabel, formatTokens } from "@/lib/utils";
 import { ProviderMark } from "./ProviderMark";
 
@@ -38,7 +40,7 @@ interface Command {
   label: string;
   detail?: string;
   hint?: string;
-  group: "actions" | "models" | "threads";
+  group: "actions" | "models" | "threads" | "messages" | "library";
   icon: React.ReactNode;
   run: () => void;
 }
@@ -59,19 +61,51 @@ export function CommandPalette() {
   const refreshMeta = useApp((s) => s.refreshMeta);
   const setSurface = useApp((s) => s.setSurface);
   const toast = useApp((s) => s.toast);
+  const snippets = useApp((s) => s.snippets);
+  const builds = useApp((s) => s.builder.versions);
+  const forgeVersions = useApp((s) => s.forge.versions);
+  const focusMessage = useApp((s) => s.focusMessage);
+  const paletteSeed = useApp((s) => s.paletteSeed);
+  const setPaletteSeed = useApp((s) => s.setPaletteSeed);
 
   const [query, setQuery] = useState("");
+  const [hits, setHits] = useState<SearchConversation[]>([]);
   const [index, setIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (open) {
-      setQuery("");
+      setQuery(paletteSeed);
       setIndex(0);
+      setPaletteSeed("");
       setTimeout(() => inputRef.current?.focus(), 40);
     }
-  }, [open]);
+  }, [open, paletteSeed, setPaletteSeed]);
+
+  // Message search is debounced and only runs for real queries.
+  useEffect(() => {
+    const q = query.trim();
+    if (!open || q.length < 2) {
+      setHits([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      api
+        .searchThreads(q)
+        .then((result) => {
+          if (!cancelled) setHits(result.conversations);
+        })
+        .catch(() => {
+          if (!cancelled) setHits([]);
+        });
+    }, 220);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [open, query]);
 
   const usable = useMemo(() => new Set(providers.filter((p) => p.usable).map((p) => p.id as string)), [providers]);
 
@@ -338,11 +372,80 @@ export function CommandPalette() {
         },
       }));
 
+    const hitCommands: Command[] =
+      q.length < 2
+        ? []
+        : hits.flatMap((convo) =>
+            convo.hits.slice(0, 3).map((hit) => ({
+              id: `hit:${convo.id}:${hit.messageId}`,
+              label: convo.title,
+              detail: `${hit.role === "user" ? "You" : "Answer"} · ${hit.excerpt}`,
+              group: "messages" as const,
+              icon: <MessageSquare size={12} />,
+              run: () => {
+                void loadConversation(convo.id).then(() => focusMessage(hit.messageId));
+              },
+            })),
+          );
+
+    const libraryCommands: Command[] = [];
+    if (q) {
+      snippets
+        .filter((snippet) => `${snippet.title} ${snippet.body}`.toLowerCase().includes(q))
+        .slice(0, 3)
+        .forEach((snippet) =>
+          libraryCommands.push({
+            id: `snippet:${snippet.id}`,
+            label: snippet.title,
+            detail: `Snippet · ${snippet.body.replace(/\s+/g, " ").slice(0, 84)}`,
+            group: "library",
+            icon: <Braces size={12} />,
+            run: () => {
+              useApp.getState().insertSnippet(snippet.id);
+              setSurface("chat");
+            },
+          }),
+        );
+      builds
+        .filter((build) => `${build.brief} ${build.code}`.toLowerCase().includes(q))
+        .slice(0, 3)
+        .forEach((build) =>
+          libraryCommands.push({
+            id: `build:${build.id}`,
+            label: build.brief.split("\n")[0] || "Untitled build",
+            detail: `Build · ${build.modelName} · ${new Date(build.createdAt).toLocaleDateString()}`,
+            group: "library",
+            icon: <Hammer size={12} />,
+            run: () => {
+              useApp.getState().loadBuildVersion(build.id);
+              setSurface("builder");
+            },
+          }),
+        );
+      forgeVersions
+        .filter((version) => version.reference.toLowerCase().includes(q))
+        .slice(0, 3)
+        .forEach((version) =>
+          libraryCommands.push({
+            id: `forge:${version.id}`,
+            label: version.reference.split("\n")[0] || "Forged app",
+            detail: `Forge · ${version.modelName} · ${new Date(version.createdAt).toLocaleDateString()}`,
+            group: "library",
+            icon: <FlaskConical size={12} />,
+            run: () => {
+              useApp.getState().loadForgeVersion(version.id);
+              setSurface("forge");
+            },
+          }),
+        );
+    }
+
     const matchedActions = actions.filter((action) => !q || `${action.label} ${action.detail ?? ""}`.toLowerCase().includes(q));
-    return [...matchedActions, ...modelCommands, ...threadCommands];
+    return [...matchedActions, ...hitCommands, ...threadCommands, ...libraryCommands, ...modelCommands];
   }, [
-    query, models, conversations, recommendations, settings.autoRoute, usable,
+    query, hits, models, conversations, recommendations, settings.autoRoute, usable, snippets, builds, forgeVersions,
     newChat, setModal, selectModel, loadConversation, compactThread, setAutoRoute, refreshMeta, toast, setSurface,
+    focusMessage,
   ]);
 
   useEffect(() => {
@@ -402,7 +505,7 @@ export function CommandPalette() {
                 ref={inputRef}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Jump to a model, thread or action…"
+                placeholder="Search messages, threads, snippets…"
                 className="w-full bg-transparent text-[13px] text-zinc-100 placeholder:text-zinc-600 focus:outline-none"
               />
               <button onClick={() => setModal(null)} className="text-zinc-600 hover:text-zinc-300">
@@ -421,7 +524,15 @@ export function CommandPalette() {
                     <div key={command.id}>
                       {showHeader ? (
                         <div className="px-2.5 pb-1 pt-2 text-[8.5px] uppercase tracking-[0.18em] text-zinc-600">
-                          {command.group === "actions" ? "Actions" : command.group === "models" ? "Models" : "Threads"}
+                          {command.group === "actions"
+                            ? "Actions"
+                            : command.group === "models"
+                              ? "Models"
+                              : command.group === "threads"
+                                ? "Threads"
+                                : command.group === "messages"
+                                  ? "Messages"
+                                  : "Library"}
                         </div>
                       ) : null}
                       <button

@@ -12,6 +12,7 @@ const { registry } = await import("./registry.js");
 const { PROVIDERS } = await import("./providers/index.js");
 const { handleForge, handleForgeAnalyze } = await import("./forge.js");
 const { handleTeamRun, listWorkspace } = await import("./team.js");
+const { handleSearch } = await import("./search.js");
 
 // Forge (reference → original implementation) and Team (local agents).
 api.post("/forge/analyze", handleForgeAnalyze);
@@ -20,6 +21,9 @@ api.post("/team/run", handleTeamRun);
 api.get("/team/workspace", (_req: Request, res: Response) => {
   res.json(listWorkspace());
 });
+
+// Full-text search across every stored thread.
+api.get("/search", handleSearch);
 
 const app = express();
 app.disable("x-powered-by");

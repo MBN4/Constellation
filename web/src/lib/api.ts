@@ -9,6 +9,7 @@ import type {
   ServerEvent,
   Settings,
   ForgeAnalysis,
+  SearchResponse,
 } from "./types";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -59,6 +60,8 @@ export const api = {
       now: number;
     }>(`/conversations/${id}`),
   conversations: () => request<{ conversations: ConversationSummary[] }>("/conversations"),
+  searchThreads: (query: string) =>
+    request<SearchResponse>(`/search?q=${encodeURIComponent(query)}`),
   createConversation: (modelKey?: string) =>
     request<{ conversation: Conversation }>("/conversations", {
       method: "POST",

@@ -61,6 +61,7 @@ export function Sidebar() {
   const deleteConversation = useApp((s) => s.deleteConversation);
   const setModal = useApp((s) => s.setModal);
   const setSurface = useApp((s) => s.setSurface);
+  const setPaletteSeed = useApp((s) => s.setPaletteSeed);
 
   const [query, setQuery] = useState("");
   const [confirmId, setConfirmId] = useState<string | null>(null);
@@ -304,7 +305,13 @@ export function Sidebar() {
                 ref={searchRef}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search threads"
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && query.trim()) {
+                    setPaletteSeed(query.trim());
+                    setModal("palette");
+                  }
+                }}
+                placeholder="Search threads · ↵ for all"
                 className="w-full bg-transparent text-[11.5px] text-bone-dim placeholder:text-mute-2 focus:outline-none"
               />
               {query ? (
