@@ -15,6 +15,7 @@ const { handleTeamRun, listWorkspace } = await import("./team.js");
 const { handleSearch } = await import("./search.js");
 const { handleOllamaModels, handleOllamaPull, handleOllamaDelete } = await import("./ollama.js");
 const { handleCouncil } = await import("./council.js");
+const { handleLedger } = await import("./observability.js");
 
 // Forge (reference → original implementation) and Team (local agents).
 api.post("/forge/analyze", handleForgeAnalyze);
@@ -23,6 +24,9 @@ api.post("/team/run", handleTeamRun);
 api.get("/team/workspace", (_req: Request, res: Response) => {
   res.json(listWorkspace());
 });
+
+// Provider health, usage and recent activity ledger.
+api.get("/ledger", handleLedger);
 
 // Full-text search across every stored thread.
 api.get("/search", handleSearch);

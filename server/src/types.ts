@@ -172,11 +172,25 @@ export interface AppSettings {
   compactAt: number; // fraction of context window, 0.5–0.95
 }
 
+export interface LedgerEvent {
+  id: string;
+  at: number;
+  type: "request" | "success" | "failure" | "limit" | "clear";
+  provider: ProviderId;
+  modelKey?: string;
+  modelName?: string;
+  latencyMs?: number;
+  tokens?: number;
+  message?: string;
+}
+
 export interface Ledger {
   limits: Record<string, LimitEntry>;
   usage: Record<string, UsageCounter>;
   /** providerId → epoch ms of last successful call */
   health: Record<string, { ok: boolean; at: number; latencyMs?: number; error?: string }>;
+  /** Bounded ring of recent provider activity, oldest first. */
+  events: LedgerEvent[];
 }
 
 export interface StreamEvent {

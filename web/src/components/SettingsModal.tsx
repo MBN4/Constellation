@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  Activity,
   AlertTriangle,
   ArrowUpRight,
   Bell,
@@ -25,12 +26,12 @@ import {
 import { useApp } from "@/lib/store";
 import { api } from "@/lib/api";
 import { notificationState, requestNotifications } from "@/lib/pwa";
-import type { OllamaModel, ProviderInfo } from "@/lib/types";
+import type { LedgerEvent, LedgerResponse, OllamaModel, ProviderInfo } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { ProviderMark } from "./ProviderMark";
 import { Logo } from "./Logo";
 
-type Tab = "providers" | "preferences" | "data";
+type Tab = "providers" | "preferences" | "health" | "data";
 
 export function SettingsModal() {
   const open = useApp((s) => s.modal === "settings");
@@ -68,6 +69,7 @@ export function SettingsModal() {
                 [
                   { id: "providers", label: "Providers", icon: KeyRound },
                   { id: "preferences", label: "Preferences", icon: Settings2 },
+                  { id: "health", label: "Health & activity", icon: Activity },
                   { id: "data", label: "Data & privacy", icon: ShieldCheck },
                 ] as Array<{ id: Tab; label: string; icon: typeof KeyRound }>
               ).map((item) => (
@@ -97,14 +99,36 @@ export function SettingsModal() {
             <div className="flex min-w-0 flex-1 flex-col">
               <div className="flex items-center gap-2 border-b border-line-2 px-4 py-3">
                 <span className="font-display text-[13px] font-medium text-zinc-100">
-                  {tab === "providers" ? "Providers" : tab === "preferences" ? "Preferences" : "Data & privacy"}
+                  {tab === "providers"
+                    ? "Providers"
+                    : tab === "preferences"
+                      ? "Preferences"
+                      : tab === "health"
+                        ? "Health & activity"
+                        : "Data & privacy"}
                 </span>
                 <span className="text-[10px] text-zinc-600">
-                  {tab === "providers" ? "free tiers first, paid optional" : tab === "preferences" ? "routing & interface" : "local-first by design"}
+                  {tab === "providers"
+                    ? "free tiers first, paid optional"
+                    : tab === "preferences"
+                      ? "routing & interface"
+                      : tab === "health"
+                        ? "provider calls, local only"
+                        : "local-first by design"}
                 </span>
                 <div className="ml-auto flex items-center gap-1 sm:hidden">
                   <button
-                    onClick={() => setTab(tab === "providers" ? "preferences" : tab === "preferences" ? "data" : "providers")}
+                    onClick={() =>
+                      setTab(
+                        tab === "providers"
+                          ? "preferences"
+                          : tab === "preferences"
+                            ? "health"
+                            : tab === "health"
+                              ? "data"
+                              : "providers",
+                      )
+                    }
                     className="rounded-md border border-overlay/10 px-2 py-1 text-[10px] text-zinc-400"
                   >
                     next tab
@@ -122,6 +146,7 @@ export function SettingsModal() {
               <div className="scroll-thin flex-1 overflow-y-auto p-3 sm:p-4">
                 {tab === "providers" ? <ProvidersTab /> : null}
                 {tab === "preferences" ? <PreferencesTab /> : null}
+                {tab === "health" ? <HealthTab /> : null}
                 {tab === "data" ? <DataTab /> : null}
               </div>
             </div>
@@ -313,6 +338,150 @@ function ProviderCard({ provider }: { provider: ProviderInfo }) {
           {result.text}
         </div>
       ) : null}
+    </div>
+  );
+}
+
+
+function eventTone(event: LedgerEvent): { dot: string; label: string } {
+  switch (event.type) {
+    case "success":
+      return { dot: "bg-mint", label: "replied" };
+    case "failure":
+      return { dot: "bg-rose", label: "failed" };
+    case "limit":
+      return { dot: "bg-amber", label: "limited" };
+    case "clear":
+      return { dot: "bg-zinc-500", label: "cleared" };
+    default:
+      return { dot: "bg-sky", label: "sent" };
+  }
+}
+
+function HealthTab() {
+  const [data, setData] = useState<LedgerResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      setData(await api.ledger(80));
+      setError(null);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+    const timer = window.setInterval(() => void load(), 10_000);
+    return () => window.clearInterval(timer);
+  }, [load]);
+
+  const failing = data?.providers.filter((p) => p.health && !p.health.ok).length ?? 0;
+  const live = data?.providers.filter((p) => p.usable).length ?? 0;
+
+  return (
+    <div className="flex flex-col gap-2.5">
+      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+        {[
+          { label: "Providers live", value: `${live}`, hint: `${data?.providers.length ?? 0} known` },
+          { label: "Calls today", value: data ? data.totals.requestsToday.toLocaleString() : "—", hint: "metered scopes" },
+          { label: "Tokens today", value: data ? data.totals.tokensToday.toLocaleString() : "—", hint: "reported + estimated" },
+          {
+            label: "Cooldowns",
+            value: data ? `${data.limits.length}` : "—",
+            hint: failing ? `${failing} provider error${failing === 1 ? "" : "s"}` : "active limits",
+          },
+        ].map((card) => (
+          <div key={card.label} className="rounded-xl border border-overlay/7 bg-overlay/[2%] px-2.5 py-2">
+            <div className="font-mono text-[8px] uppercase tracking-[0.14em] text-zinc-600">{card.label}</div>
+            <div className="mt-1 font-display text-[18px] leading-none tabular-nums text-zinc-100">{card.value}</div>
+            <div className="mt-1 truncate text-[9px] text-zinc-600">{card.hint}</div>
+          </div>
+        ))}
+      </div>
+
+      {error ? (
+        <div className="rounded-xl border border-rose/25 bg-rose/[0.05] px-3 py-2 text-[10.5px] text-rose">{error}</div>
+      ) : null}
+
+      <div className="rounded-xl border border-overlay/7 bg-overlay/[2%] p-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="text-[11.5px] font-medium text-zinc-200">Provider health</div>
+          <button
+            onClick={() => void load()}
+            disabled={loading}
+            className="inline-flex items-center gap-1 text-[9.5px] text-zinc-500 transition hover:text-zinc-300 disabled:opacity-50"
+          >
+            {loading ? <Loader2 size={9} className="animate-spin" /> : null} Refresh
+          </button>
+        </div>
+        <div className="mt-2 grid gap-1 sm:grid-cols-2">
+          {data?.providers.map((provider) => {
+            const health = provider.health;
+            return (
+              <div
+                key={provider.id}
+                className="flex items-center gap-2 rounded-lg border border-overlay/6 px-2 py-1.5"
+              >
+                <ProviderMark provider={provider.id} size="sm" />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[10.5px] text-zinc-300">{provider.name}</div>
+                  <div className="truncate text-[9px] text-zinc-600">
+                    {provider.usable ? "ready" : provider.configured ? "configured" : "no key"}
+                    {health ? ` · ${new Date(health.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : " · not called yet"}
+                    {health?.ok && health.latencyMs ? ` · ${health.latencyMs}ms` : ""}
+                    {health && !health.ok && health.error ? ` · ${health.error}` : ""}
+                  </div>
+                </div>
+                <span
+                  className={cn(
+                    "h-1.5 w-1.5 shrink-0 rounded-full",
+                    !health ? "bg-zinc-700" : health.ok ? "bg-mint" : "bg-rose",
+                  )}
+                  title={!health ? "No calls yet" : health.ok ? "Last call succeeded" : health.error ?? "Last call failed"}
+                />
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-overlay/7 bg-overlay/[2%] p-3">
+        <div className="text-[11.5px] font-medium text-zinc-200">Recent activity</div>
+        <p className="mt-0.5 text-[10px] text-zinc-500">
+          Requests, replies, failures and cooldown events from this machine. No prompt content is recorded.
+        </p>
+        <div className="mt-2 flex flex-col gap-0.5">
+          {data?.events.length ? (
+            data.events.map((event) => {
+              const tone = eventTone(event);
+              return (
+                <div key={event.id} className="flex items-center gap-2 rounded-md px-1.5 py-1 text-[10px]">
+                  <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", tone.dot)} />
+                  <span className="w-[52px] shrink-0 text-zinc-500">{tone.label}</span>
+                  <span className="min-w-0 flex-1 truncate text-zinc-400">
+                    {event.modelName ?? event.provider}
+                    {event.message ? <span className="text-zinc-600"> — {event.message}</span> : null}
+                  </span>
+                  {event.latencyMs ? <span className="shrink-0 font-mono text-[9px] text-zinc-600">{event.latencyMs}ms</span> : null}
+                  <span className="w-[52px] shrink-0 text-right font-mono text-[9px] tabular-nums text-zinc-600">
+                    {new Date(event.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+                  </span>
+                </div>
+              );
+            })
+          ) : (
+            <div className="py-2 text-[10px] text-zinc-600">
+              No activity yet. Calls made in Chat, Playground or Builder appear here.
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

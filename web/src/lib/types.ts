@@ -99,6 +99,44 @@ export interface Conversation {
   forkedAt?: number;
 }
 
+export interface LedgerEvent {
+  id: string;
+  at: number;
+  type: "request" | "success" | "failure" | "limit" | "clear";
+  provider: ProviderId;
+  modelKey?: string;
+  modelName?: string;
+  latencyMs?: number;
+  tokens?: number;
+  message?: string;
+}
+
+export interface LedgerProvider {
+  id: ProviderId;
+  name: string;
+  configured: boolean;
+  usable: boolean;
+  modelCount: number;
+  freeModels: number;
+  health: { ok: boolean; at: number; latencyMs?: number; error?: string } | null;
+}
+
+export interface LedgerResponse {
+  now: number;
+  providers: LedgerProvider[];
+  totals: { requestsToday: number; tokensToday: number; activeScopes: number; events: number };
+  events: LedgerEvent[];
+  limits: LimitEntry[];
+  usage: Array<{
+    key: string;
+    day: string;
+    requestsToday: number;
+    tokensToday: number;
+    requestsThisMinute: number;
+    lastRequestAt: number;
+  }>;
+}
+
 export interface OllamaModel {
   name: string;
   size: number;

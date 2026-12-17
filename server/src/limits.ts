@@ -1,5 +1,22 @@
 import { store } from "./store.js";
-import type { Budget, LimitEntry, LimitWindow, ModelDef, ProviderId } from "./types.js";
+import type { Budget, LedgerEvent, LimitEntry, LimitWindow, ModelDef, ProviderId } from "./types.js";
+
+const MAX_EVENTS = 240;
+
+function pushEvent(event: Omit<LedgerEvent, "id">): void {
+  const ledger = store.ledger;
+  if (!Array.isArray(ledger.events)) ledger.events = [];
+  ledger.events.push({
+    id: `${event.at.toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+    ...event,
+  });
+  if (ledger.events.length > MAX_EVENTS) ledger.events.splice(0, ledger.events.length - MAX_EVENTS);
+}
+
+export function recentEvents(limit = 80): LedgerEvent[] {
+  const events = store.ledger.events ?? [];
+  return events.slice(-Math.max(1, Math.min(MAX_EVENTS, limit))).reverse();
+}
 
 interface ScopedBudget extends Budget {
   scope: "account" | "model";
@@ -176,6 +193,13 @@ export function checkModel(model: ModelDef): BlockedInfo {
 
 /** Call immediately before a provider attempt. */
 export function noteRequest(model: ModelDef): BlockedInfo {
+  pushEvent({
+    at: Date.now(),
+    type: "request",
+    provider: model.provider,
+    modelKey: model.key,
+    modelName: model.name,
+  });
   const budget = budgetFor(model);
   const key = scopeKey(model);
   const usage = usageFor(key);
@@ -223,12 +247,16 @@ export function noteTokens(model: ModelDef, tokens: number): void {
 }
 
 export function noteSuccess(provider: ProviderId, latencyMs?: number): void {
-  store.ledger.health[provider] = { ok: true, at: Date.now(), latencyMs };
+  const at = Date.now();
+  store.ledger.health[provider] = { ok: true, at, latencyMs };
+  pushEvent({ at, type: "success", provider, latencyMs });
   store.touchLedger();
 }
 
 export function noteFailure(provider: ProviderId, error: string): void {
-  store.ledger.health[provider] = { ok: false, at: Date.now(), error: error.slice(0, 240) };
+  const at = Date.now();
+  store.ledger.health[provider] = { ok: false, at, error: error.slice(0, 240) };
+  pushEvent({ at, type: "failure", provider, message: error.slice(0, 240) });
   store.touchLedger();
 }
 
@@ -307,14 +335,29 @@ function putLimit(input: {
     accountWide: input.accountWide,
   };
   ledger.limits[input.key] = entry;
+  pushEvent({
+    at: entry.updatedAt,
+    type: "limit",
+    provider: input.model.provider,
+    modelKey: input.key.endsWith(":__account__") ? undefined : input.model.key,
+    modelName: input.model.name,
+    message: entry.message,
+  });
   store.touchLedger();
   return entry;
 }
 
 export function clearLimit(key: string): boolean {
   const ledger = store.ledger;
-  if (!ledger.limits[key]) return false;
+  const existing = ledger.limits[key];
+  if (!existing) return false;
   delete ledger.limits[key];
+  pushEvent({
+    at: Date.now(),
+    type: "clear",
+    provider: existing.provider,
+    message: "Cooldown cleared manually",
+  });
   store.touchLedger();
   return true;
 }

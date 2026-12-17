@@ -33,7 +33,7 @@ const DEFAULTS: StateFile = {
     toolsEnabled: false,
     compactAt: 0.72,
   },
-  ledger: { limits: {}, usage: {}, health: {} },
+  ledger: { limits: {}, usage: {}, health: {}, events: [] },
   keys: {},
 };
 
@@ -58,6 +58,7 @@ class Store {
           limits: raw.ledger?.limits ?? {},
           usage: raw.ledger?.usage ?? {},
           health: raw.ledger?.health ?? {},
+          events: Array.isArray(raw.ledger?.events) ? raw.ledger.events : [],
         },
         keys: raw.keys ?? {},
         conversations: Array.isArray(raw.conversations) ? raw.conversations : [],

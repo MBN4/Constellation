@@ -12,6 +12,7 @@ import type {
   SearchResponse,
   OllamaModel,
   OllamaPullEvent,
+  LedgerResponse,
 } from "./types";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -74,6 +75,7 @@ export const api = {
     }>(`/conversations/${id}`),
   conversations: () => request<{ conversations: ConversationSummary[] }>("/conversations"),
   health: () => request<{ ok: boolean; uptime: number; now: number }>("/health"),
+  ledger: (limit = 80) => request<LedgerResponse>(`/ledger?limit=${limit}`),
   searchThreads: (query: string) =>
     request<SearchResponse>(`/search?q=${encodeURIComponent(query)}`),
   createConversation: (modelKey?: string) =>
