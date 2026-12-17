@@ -7,6 +7,8 @@ import {
   Clock3,
   Copy,
   GitBranch,
+  QrCode,
+  Share2,
   GitCompare,
   Pin,
   PinOff,
@@ -795,6 +797,186 @@ function VersionDiff() {
   );
 }
 
+/* ── Share dialog ──────────────────────────────────────────────────────── */
+
+const TTL_OPTIONS: Array<{ label: string; value: number | null }> = [
+  { label: "1 hour", value: 60 * 60_000 },
+  { label: "1 day", value: 24 * 60 * 60_000 },
+  { label: "7 days", value: 7 * 24 * 60 * 60_000 },
+  { label: "Never", value: null },
+];
+
+function SharePanel() {
+  const open = useApp((s) => s.modal === "share");
+  const setModal = useApp((s) => s.setModal);
+  const conversation = useApp((s) => s.conversation);
+  const toast = useApp((s) => s.toast);
+  const [ttl, setTtl] = useState<number | null>(TTL_OPTIONS[1].value);
+  const [result, setResult] = useState<{ token: string; url: string; expiresAt: number | null } | null>(null);
+  const [qr, setQr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setResult(null);
+    setQr(null);
+    setError(null);
+    setBusy(false);
+  }, [open]);
+
+  useEffect(() => {
+    if (!result?.url) return;
+    let cancelled = false;
+    import("qrcode")
+      .then((mod) =>
+        mod.toDataURL(result.url, {
+          width: 220,
+          margin: 1,
+          color: { dark: "#08090cff", light: "#f1f0eaff" },
+        }),
+      )
+      .then((url) => {
+        if (!cancelled) setQr(url);
+      })
+      .catch(() => {
+        if (!cancelled) setQr(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [result?.url]);
+
+  const create = async () => {
+    if (!conversation || busy) return;
+    setBusy(true);
+    setError(null);
+    setQr(null);
+    try {
+      const data = await api.createShare(conversation.id, ttl);
+      setResult({ token: data.token, url: data.url, expiresAt: data.expiresAt });
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const revoke = async () => {
+    if (!result || busy) return;
+    setBusy(true);
+    try {
+      await api.revokeShare(result.token);
+      setResult(null);
+      setQr(null);
+      toast({ title: "Share link revoked", detail: "The old link no longer opens.", tone: "success" });
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Sheet
+      open={open}
+      onClose={() => setModal(null)}
+      title="Share thread"
+      subtitle="A read-only HTML snapshot served from this machine — no account needed."
+    >
+      {!conversation ? (
+        <EmptyLine>Open a thread before creating a share link.</EmptyLine>
+      ) : (
+        <div className="space-y-3">
+          <div className="rounded-xl border border-line bg-surface-2 p-3">
+            <div className="text-[11px] font-medium text-bone-dim">Link expires after</div>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {TTL_OPTIONS.map((option) => (
+                <button
+                  key={option.label}
+                  onClick={() => setTtl(option.value)}
+                  aria-pressed={ttl === option.value}
+                  className={cn(
+                    "rounded-lg border px-2.5 py-1.5 text-[10.5px] transition",
+                    ttl === option.value
+                      ? "border-brand/40 bg-brand/[0.08] text-bone"
+                      : "border-line text-mute hover:border-overlay/15 hover:text-bone-dim",
+                  )}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              <button
+                onClick={() => void create()}
+                disabled={busy}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-bone px-3 py-1.5 text-[11px] font-medium text-on-bone transition hover:bg-paper disabled:opacity-50"
+              >
+                <Share2 size={11} /> {busy ? "Creating…" : result ? "Create new link" : "Create link"}
+              </button>
+              <span className="text-[9.5px] text-mute-2">
+                Anyone who can reach this server can read the snapshot while it exists.
+              </span>
+            </div>
+            {error ? <div className="mt-2 text-[10.5px] text-rose">{error}</div> : null}
+          </div>
+
+          {result ? (
+            <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+              <div className="rounded-xl border border-line bg-surface-2 p-3">
+                <div className="flex items-center gap-1.5 text-[11px] font-medium text-bone-dim">
+                  <Check size={12} className="text-mint" /> Link ready
+                </div>
+                <div className="mt-2 flex items-center gap-1.5 rounded-lg border border-line bg-surface-0 px-2 py-1.5">
+                  <input
+                    readOnly
+                    value={result.url}
+                    onFocus={(event) => event.currentTarget.select()}
+                    className="min-w-0 flex-1 bg-transparent font-mono text-[10px] text-bone-dim outline-none"
+                    aria-label="Share link"
+                  />
+                  <button
+                    onClick={async () => {
+                      if (await copyText(result.url)) toast({ title: "Share link copied", tone: "success" });
+                    }}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line px-2 py-1 text-[10px] text-mute transition hover:text-bone"
+                  >
+                    <Copy size={10} /> Copy
+                  </button>
+                </div>
+                <div className="mt-2 flex items-center gap-2 text-[10px] text-mute-2">
+                  <Clock3 size={10} />
+                  {result.expiresAt
+                    ? `Expires ${new Date(result.expiresAt).toLocaleString()}`
+                    : "This link never expires until revoked"}
+                </div>
+                <button
+                  onClick={() => void revoke()}
+                  disabled={busy}
+                  className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg border border-rose/25 bg-rose/[0.04] px-2.5 py-1.5 text-[10px] text-rose transition hover:bg-rose/[0.08] disabled:opacity-50"
+                >
+                  <Trash2 size={10} /> Revoke link
+                </button>
+              </div>
+              <div className="flex flex-col items-center justify-center rounded-xl border border-line bg-surface-2 p-3">
+                {qr ? (
+                  <img src={qr} alt="QR code for the share link" className="h-[150px] w-[150px] rounded-lg" />
+                ) : (
+                  <div className="grid h-[150px] w-[150px] place-items-center text-mute-2">
+                    <QrCode size={30} />
+                  </div>
+                )}
+                <div className="mt-1.5 text-[9px] text-mute-2">Scan to open</div>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      )}
+    </Sheet>
+  );
+}
+
 /* ── Mount ─────────────────────────────────────────────────────────────── */
 
 export function Panels() {
@@ -805,6 +987,7 @@ export function Panels() {
       <SnippetLibrary />
       <BranchCompare />
       <VersionDiff />
+      <SharePanel />
     </Fragment>
   );
 }

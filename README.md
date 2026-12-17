@@ -156,8 +156,9 @@ rails. A 429 is authoritative; the inferred daily clip is a safety margin.
 - **Snippets** (`⌘⇧S`) — reusable prompts with `{{variables}}`, stored locally.
 - **Thread forking and branch compare** (`⌘⇧B`) — fork anywhere in a thread and compare branches
   side by side. **Build diffs** (`⌘⇧D`) show line-level changes between build versions.
-- **Sharing and export** (`⌘⇧E`) — a read-only share link served from `data/shares/`, a real zip
-  export in the browser, or a written folder under `exports/` on disk.
+- **Sharing and export** (`⌘⇧E`) — a read-only share dialog with an expiry (1 hour, 1 day, 7 days
+  or never), a QR code and a revoke button. Links are served from `data/shares/` and expire
+  server-side. Real zip export in the browser, or a written folder under `exports/` on disk.
 - **Model rail** — every free model, grouped by lab, with readiness, context window, inferred
   budgets and live cooldowns.
 - **Auto-route** — pick the best model per message, or lock a thread to one model.

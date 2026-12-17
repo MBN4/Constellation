@@ -125,6 +125,13 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ name, html, brief }),
     }),
+  createShare: (conversationId: string, ttlMs: number | null) =>
+    request<{ token: string; page: string; url: string; expiresAt: number | null }>("/share", {
+      method: "POST",
+      body: JSON.stringify({ conversationId, ttlMs }),
+    }),
+  revokeShare: (token: string) =>
+    request<{ revoked: boolean }>(`/share/${encodeURIComponent(token)}`, { method: "DELETE" }),
   shareConversation: (id: string) =>
     request<{ token: string; url: string }>(`/conversations/${id}/share`, { method: "POST" }),
   forgeAnalyze: (reference: string) =>

@@ -184,7 +184,7 @@ export default function App() {
           s: () => setModal("snippets"),
           b: () => setModal("branch"),
           d: () => setModal("diff"),
-          e: () => void useApp.getState().shareThread(),
+          e: () => setModal("share"),
           m: () => useApp.getState().toggleTheme(),
         };
         if (shortcuts[key]) {

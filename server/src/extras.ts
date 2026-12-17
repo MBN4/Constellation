@@ -71,7 +71,7 @@ function escapeHtml(value: string): string {
     .replace(/"/g, "&quot;");
 }
 
-function sharePage(convo: Conversation): string {
+function sharePage(convo: Conversation, expiresAt: number | null): string {
   const modelLabel = (key?: string) => (key ? key.split(":").slice(1).join(":") || key : "");
   const turns = convo.messages
     .filter((m) => m.role === "user" || m.role === "assistant")
@@ -106,22 +106,63 @@ function sharePage(convo: Conversation): string {
 <body><main>
   <div class="eyebrow">Constellation · shared thread</div>
   <h1>${escapeHtml(convo.title)}</h1>
-  <div class="meta">${convo.messages.length} messages · read-only snapshot · ${new Date().toLocaleString()}</div>
+  <div class="meta">${convo.messages.length} messages · read-only snapshot · ${new Date().toLocaleString()}${
+    expiresAt ? ` · link expires ${new Date(expiresAt).toLocaleString()}` : ""
+  }</div>
   ${turns}
   <footer>Exported from Constellation — one thread, every model. Runs locally.</footer>
 </main></body></html>`;
 }
 
-export function shareConversation(convo: Conversation): { token: string; path: string; page: string } {
+export function shareConversation(
+  convo: Conversation,
+  opts: { ttlMs?: number | null } = {},
+): { token: string; path: string; page: string; expiresAt: number | null } {
   fs.mkdirSync(SHARES_DIR, { recursive: true });
   const token = crypto.randomBytes(9).toString("base64url");
+  const expiresAt = opts.ttlMs && opts.ttlMs > 0 ? Date.now() + opts.ttlMs : null;
   const file = path.join(SHARES_DIR, `${token}.html`);
-  fs.writeFileSync(file, sharePage(convo), "utf8");
-  return { token, path: file, page: `/share/${token}` };
+  fs.writeFileSync(file, sharePage(convo, expiresAt), "utf8");
+  fs.writeFileSync(
+    path.join(SHARES_DIR, `${token}.json`),
+    JSON.stringify({ createdAt: Date.now(), expiresAt }, null, 2),
+    "utf8",
+  );
+  return { token, path: file, page: `/share/${token}`, expiresAt };
+}
+
+function shareMeta(token: string): { expiresAt: number | null } | null {
+  try {
+    const raw = JSON.parse(fs.readFileSync(path.join(SHARES_DIR, `${token}.json`), "utf8")) as {
+      expiresAt?: number | null;
+    };
+    return { expiresAt: typeof raw.expiresAt === "number" ? raw.expiresAt : null };
+  } catch {
+    return null;
+  }
+}
+
+export function revokeShare(token: string): boolean {
+  if (!/^[A-Za-z0-9_-]{6,40}$/.test(token)) return false;
+  let removed = false;
+  for (const suffix of [".html", ".json"]) {
+    try {
+      fs.unlinkSync(path.join(SHARES_DIR, `${token}${suffix}`));
+      removed = true;
+    } catch {
+      /* missing file is fine */
+    }
+  }
+  return removed;
 }
 
 export function readShare(token: string): string | null {
   if (!/^[A-Za-z0-9_-]{6,40}$/.test(token)) return null;
+  const meta = shareMeta(token);
+  if (meta?.expiresAt && meta.expiresAt <= Date.now()) {
+    revokeShare(token);
+    return null;
+  }
   const file = path.join(SHARES_DIR, `${token}.html`);
   try {
     return fs.readFileSync(file, "utf8");

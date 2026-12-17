@@ -169,7 +169,7 @@ interface AppStore {
   activeLimit: LimitEvent | null;
   streaming: StreamingState;
   toasts: Toast[];
-  modal: "settings" | "models" | "palette" | "context" | "limits" | "snippets" | "diff" | "branch" | null;
+  modal: "settings" | "models" | "palette" | "context" | "limits" | "snippets" | "diff" | "branch" | "share" | null;
   theme: Theme;
   typeScale: TypeScale;
   canvasOpen: boolean;

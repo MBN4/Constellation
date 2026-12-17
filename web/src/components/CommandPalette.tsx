@@ -278,11 +278,11 @@ export function CommandPalette() {
       },
       {
         id: "share",
-        label: "Copy share link",
-        detail: "Tokenised read-only snapshot of this thread",
+        label: "Share thread…",
+        detail: "Read-only link with optional expiry and a QR code",
         group: "actions",
         icon: <Share2 size={13} />,
-        run: () => void useApp.getState().shareThread(),
+        run: () => setModal("share"),
       },
       {
         id: "save-folder",

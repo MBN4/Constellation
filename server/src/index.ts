@@ -17,6 +17,7 @@ const { handleOllamaModels, handleOllamaPull, handleOllamaDelete } = await impor
 const { handleCouncil } = await import("./council.js");
 const { handleLedger } = await import("./observability.js");
 const { handleRewind } = await import("./thread-edits.js");
+const { handleCreateShare, handleRevokeShare } = await import("./share.js");
 
 // Forge (reference → original implementation) and Team (local agents).
 api.post("/forge/analyze", handleForgeAnalyze);
@@ -31,6 +32,10 @@ api.get("/ledger", handleLedger);
 
 // Drop a user turn (and anything after it) before resending an edited prompt.
 api.post("/conversations/:id/rewind", handleRewind);
+
+// Share links with expiry and revocation.
+api.post("/share", handleCreateShare);
+api.delete("/share/:token", handleRevokeShare);
 
 // Full-text search across every stored thread.
 api.get("/search", handleSearch);
