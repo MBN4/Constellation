@@ -139,7 +139,7 @@ export function ModelPicker() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-black/75 px-3 py-[5vh] backdrop-blur-md sm:px-6"
+          className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-black/75 px-3 py-[5vh] sm:px-6"
           onClick={() => setModal(null)}
         >
           <motion.div

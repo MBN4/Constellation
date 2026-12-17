@@ -59,7 +59,7 @@ function Sheet({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-3 backdrop-blur-md sm:p-6"
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-3 sm:p-6"
         >
           <motion.div
             initial={{ opacity: 0, y: 16, scale: 0.985 }}

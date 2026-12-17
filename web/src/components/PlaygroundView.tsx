@@ -450,7 +450,7 @@ export function PlaygroundView() {
             : "No comparison yet."}
       </div>
 
-      <div className="shrink-0 border-t border-line bg-surface-1/95 px-3 py-3 backdrop-blur sm:px-6">
+      <div className="shrink-0 border-t border-line bg-surface-1/95 px-3 py-3 sm:px-6">
         <div className="mx-auto w-full max-w-[1180px]">
           <div className="flex items-end gap-2 rounded-xl border border-line bg-surface-3 p-1.5 transition-colors focus-within:border-overlay/20">
             <textarea

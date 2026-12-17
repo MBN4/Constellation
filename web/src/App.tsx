@@ -46,7 +46,7 @@ function useLoadingScreen(surface: keyof typeof workspaceNames, booted: boolean,
     overlay.toggleAttribute("data-page", !initial);
     overlay.querySelector("small")!.textContent = initial ? "Starting workspace" : workspaceNames[surface];
     overlay.toggleAttribute("data-ready", reduced);
-    const delay = initial ? Math.max(300, 1450 - performance.now()) : 310;
+    const delay = initial ? Math.max(240, 1140 - performance.now()) : 280;
     const timer = window.setTimeout(() => {
       overlay.setAttribute("data-ready", "");
       first.current = false;
