@@ -131,6 +131,15 @@ export const api = {
       method: "POST",
       body: JSON.stringify(message),
     }),
+  mergeConversation: (id: string, otherId: string) =>
+    request<{
+      conversation: Conversation;
+      sourceCounts: { current: number; other: number };
+      kept: number;
+    }>(`/conversations/${id}/merge`, {
+      method: "POST",
+      body: JSON.stringify({ otherId }),
+    }),
   rewindConversation: (id: string, messageId: string) =>
     request<{ conversation: Conversation; context: ContextUsage | null; removed: number }>(
       `/conversations/${id}/rewind`,

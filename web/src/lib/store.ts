@@ -242,6 +242,7 @@ interface AppStore {
   deleteSnippet: (id: string) => void;
   insertSnippet: (id: string) => void;
   forkThread: (messageId?: string) => Promise<void>;
+  mergeThreads: (otherId: string) => Promise<void>;
   togglePin: (messageId: string) => Promise<void>;
   setBuilderModel: (key: string) => void;
   restoreBuildVersion: (id: string) => void;
@@ -1319,6 +1320,24 @@ export const useApp = create<AppStore>((set, get) => ({
       });
     } catch (error) {
       get().toast({ title: "Could not fork thread", detail: (error as Error).message, tone: "error" });
+    }
+  },
+
+  mergeThreads: async (otherId) => {
+    const convo = get().conversation;
+    if (!convo) return;
+    try {
+      const data = await api.mergeConversation(convo.id, otherId);
+      await get().refreshMeta();
+      await get().loadConversation(data.conversation.id);
+      set({ surface: "chat" });
+      get().toast({
+        title: "Threads merged",
+        detail: `${data.kept} messages kept from ${data.sourceCounts.current + data.sourceCounts.other} — originals untouched.`,
+        tone: "success",
+      });
+    } catch (error) {
+      get().toast({ title: "Could not merge threads", detail: (error as Error).message, tone: "error" });
     }
   },
 

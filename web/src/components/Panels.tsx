@@ -531,20 +531,25 @@ function BranchCompare() {
   const conversations = useApp((s) => s.conversations);
   const models = useApp((s) => s.models);
   const loadConversation = useApp((s) => s.loadConversation);
+  const mergeThreads = useApp((s) => s.mergeThreads);
   const setSurface = useApp((s) => s.setSurface);
   const [otherId, setOtherId] = useState<string>("");
+  const [mergeId, setMergeId] = useState<string>("");
   const [other, setOther] = useState<ChatMessage[] | null>(null);
   const [loading, setLoading] = useState(false);
+  const [merging, setMerging] = useState(false);
 
   const candidates = conversations.filter((item) => {
     if (!conversation) return false;
     if (item.id === conversation.id) return false;
     return item.parentId === conversation.id || item.parentId === conversation.parentId;
   });
+  const allOthers = conversations.filter((item) => item.id !== conversation?.id);
 
   useEffect(() => {
     if (!open) return;
     setOtherId(candidates[0]?.id ?? "");
+    setMergeId(candidates[0]?.id ?? allOthers[0]?.id ?? "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, conversation?.id]);
 
@@ -615,9 +620,45 @@ function BranchCompare() {
 
           {!candidates.length ? (
             <EmptyLine>
-              Fork this thread from any turn (context inspector or canvas) and both branches show up here to compare.
+              No forks of this thread yet. Fork from any turn (context inspector or canvas) to compare branches side by side; you can still merge with another thread below.
             </EmptyLine>
-          ) : (
+          ) : null}
+          {(
+            <>
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface-2 px-2.5 py-2">
+              <span className="text-[10px] leading-relaxed text-mute">
+                Merge this thread with any other: shared turns are kept once and the rest interleave by time.
+              </span>
+              <select
+                value={mergeId}
+                onChange={(event) => setMergeId(event.target.value)}
+                aria-label="Thread to merge with"
+                className="h-[28px] min-w-[140px] flex-1 rounded-lg border border-line bg-surface-1 px-2 text-[10.5px] text-bone-dim outline-none focus:border-brand/40"
+              >
+                {allOthers.length ? (
+                  allOthers.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.title} · {item.messageCount} msg
+                    </option>
+                  ))
+                ) : (
+                  <option value="">No other threads yet</option>
+                )}
+              </select>
+              <button
+                onClick={() => {
+                  if (!mergeId || merging) return;
+                  setMerging(true);
+                  setModal(null);
+                  void mergeThreads(mergeId).finally(() => setMerging(false));
+                }}
+                disabled={!mergeId || merging}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-bone px-2.5 py-1.5 text-[10.5px] font-medium text-on-bone transition hover:bg-paper disabled:opacity-40"
+              >
+                Merge into a new thread <ArrowRight size={9} />
+              </button>
+            </div>
+            {candidates.length ? (
             <div className="grid gap-2 sm:grid-cols-2">
               {[
                 { title: conversation.title, answer: currentAnswer, id: conversation.id },
@@ -659,6 +700,8 @@ function BranchCompare() {
                 </div>
               ))}
             </div>
+            ) : null}
+            </>
           )}
         </div>
       )}

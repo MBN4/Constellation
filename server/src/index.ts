@@ -16,7 +16,7 @@ const { handleSearch } = await import("./search.js");
 const { handleOllamaModels, handleOllamaPull, handleOllamaDelete } = await import("./ollama.js");
 const { handleCouncil } = await import("./council.js");
 const { handleLedger } = await import("./observability.js");
-const { handleRewind } = await import("./thread-edits.js");
+const { handleRewind, handleMergeThreads } = await import("./thread-edits.js");
 const { handleCreateShare, handleRevokeShare } = await import("./share.js");
 const { handleExportData, handleImportData } = await import("./data-transfer.js");
 const {
@@ -45,6 +45,7 @@ api.get("/ledger", handleLedger);
 
 // Drop a user turn (and anything after it) before resending an edited prompt.
 api.post("/conversations/:id/rewind", handleRewind);
+api.post("/conversations/:id/merge", handleMergeThreads);
 
 // Backup and import library data.
 api.get("/data/export", handleExportData);
