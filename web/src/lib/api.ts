@@ -105,6 +105,11 @@ export const api = {
       method: "POST",
       body: JSON.stringify(message),
     }),
+  rewindConversation: (id: string, messageId: string) =>
+    request<{ conversation: Conversation; context: ContextUsage | null; removed: number }>(
+      `/conversations/${id}/rewind`,
+      { method: "POST", body: JSON.stringify({ messageId }) },
+    ),
   forkConversation: (id: string, messageId?: string) =>
     request<{ conversation: Conversation; forkPoint: number; parentId: string }>(
       `/conversations/${id}/fork`,

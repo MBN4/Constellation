@@ -16,6 +16,7 @@ const { handleSearch } = await import("./search.js");
 const { handleOllamaModels, handleOllamaPull, handleOllamaDelete } = await import("./ollama.js");
 const { handleCouncil } = await import("./council.js");
 const { handleLedger } = await import("./observability.js");
+const { handleRewind } = await import("./thread-edits.js");
 
 // Forge (reference → original implementation) and Team (local agents).
 api.post("/forge/analyze", handleForgeAnalyze);
@@ -27,6 +28,9 @@ api.get("/team/workspace", (_req: Request, res: Response) => {
 
 // Provider health, usage and recent activity ledger.
 api.get("/ledger", handleLedger);
+
+// Drop a user turn (and anything after it) before resending an edited prompt.
+api.post("/conversations/:id/rewind", handleRewind);
 
 // Full-text search across every stored thread.
 api.get("/search", handleSearch);

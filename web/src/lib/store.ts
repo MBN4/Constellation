@@ -207,6 +207,7 @@ interface AppStore {
     compact?: boolean;
   }) => Promise<void>;
   stop: () => void;
+  editAndRerun: (messageId: string, content: string) => Promise<void>;
   selectModel: (key: string) => Promise<void>;
   setAutoRoute: (value: boolean) => Promise<void>;
   updateSettings: (patch: Partial<Settings>) => Promise<void>;
@@ -1037,6 +1038,29 @@ export const useApp = create<AppStore>((set, get) => ({
       abortController = null;
       void get().refreshRecommendations();
     }
+  },
+
+  editAndRerun: async (messageId, content) => {
+    const convo = get().conversation;
+    const text = content.trim();
+    if (!convo || !text) return;
+    if (get().streaming.active) {
+      get().toast({ title: "Wait for the current reply", detail: "Stop the stream before editing an earlier turn.", tone: "warn" });
+      return;
+    }
+    const attachments = convo.messages.find((message) => message.id === messageId)?.attachments;
+    try {
+      const data = await api.rewindConversation(convo.id, messageId);
+      set({
+        conversation: data.conversation,
+        context: data.context,
+        conversations: upsertSummary(get().conversations, data.conversation),
+      });
+    } catch (error) {
+      get().toast({ title: "Could not rewind the thread", detail: (error as Error).message, tone: "error" });
+      return;
+    }
+    await get().send(text, { attachments });
   },
 
   stop: () => {

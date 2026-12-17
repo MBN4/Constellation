@@ -6,6 +6,7 @@ import {
   Copy,
   CornerDownRight,
   GitBranch,
+  Pencil,
   Pin,
   PinOff,
   RefreshCw,
@@ -24,10 +25,12 @@ export const Message = memo(function Message({
   message,
   isStreaming,
   isLast,
+  laterCount = 0,
 }: {
   message: ChatMessage;
   isStreaming: boolean;
   isLast: boolean;
+  laterCount?: number;
 }) {
   const models = useApp((s) => s.models);
   const streaming = useApp((s) => s.streaming);
@@ -38,7 +41,10 @@ export const Message = memo(function Message({
   const togglePin = useApp((s) => s.togglePin);
   const forkThread = useApp((s) => s.forkThread);
   const setModal = useApp((s) => s.setModal);
+  const editAndRerun = useApp((s) => s.editAndRerun);
   const [copied, setCopied] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(message.content);
 
   const model = models.find((m) => m.key === message.modelKey);
   const startModel = message.startedBy ? models.find((m) => m.key === message.startedBy) : undefined;
@@ -77,10 +83,75 @@ export const Message = memo(function Message({
               ))}
             </div>
           ) : null}
-          <div className="rounded-2xl rounded-br-md bg-bone px-4 py-2.5 text-[0.9375rem] leading-relaxed text-on-bone shadow-[0_14px_40px_-26px_rgba(0,0,0,0.9)]">
-            <div className="whitespace-pre-wrap break-words">{message.content}</div>
-          </div>
+          {editing ? (
+            <div className="rounded-2xl rounded-br-md border border-overlay/15 bg-bone px-3 py-2.5 text-[0.9375rem] leading-relaxed text-on-bone shadow-[0_14px_40px_-26px_rgba(0,0,0,0.9)]">
+              <textarea
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                autoFocus
+                rows={Math.min(8, Math.max(2, draft.split("\n").length))}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") {
+                    setEditing(false);
+                    setDraft(message.content);
+                  }
+                  if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+                    event.preventDefault();
+                    if (draft.trim() && !streaming.active) {
+                      setEditing(false);
+                      void editAndRerun(message.id, draft);
+                    }
+                  }
+                }}
+                className="scroll-thin w-full resize-none bg-transparent text-[0.9375rem] leading-relaxed text-on-bone outline-none"
+              />
+              <div className="mt-2 flex flex-wrap items-center justify-end gap-1.5 border-t border-on-bone/10 pt-2 text-[10px]">
+                {laterCount > 0 ? (
+                  <span className="mr-auto text-on-bone/50">
+                    Resending replaces {laterCount} later {laterCount === 1 ? "message" : "messages"}
+                  </span>
+                ) : null}
+                <button
+                  onClick={() => {
+                    setEditing(false);
+                    setDraft(message.content);
+                  }}
+                  className="rounded-md px-2 py-1 text-on-bone/60 transition hover:bg-on-bone/10 hover:text-on-bone"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => {
+                    if (!draft.trim() || streaming.active) return;
+                    setEditing(false);
+                    void editAndRerun(message.id, draft);
+                  }}
+                  disabled={!draft.trim() || streaming.active}
+                  className="rounded-md border border-on-bone/20 bg-on-bone/10 px-2.5 py-1 font-medium text-on-bone transition hover:bg-on-bone/15 disabled:opacity-40"
+                >
+                  Save & rerun
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="group/user relative rounded-2xl rounded-br-md bg-bone px-4 py-2.5 text-[0.9375rem] leading-relaxed text-on-bone shadow-[0_14px_40px_-26px_rgba(0,0,0,0.9)]">
+              <div className="whitespace-pre-wrap break-words">{message.content}</div>
+            </div>
+          )}
           <div className="mt-1.5 flex items-center justify-end gap-2 pr-1 text-[10px] text-zinc-600">
+            {!editing && message.content ? (
+              <button
+                onClick={() => {
+                  setDraft(message.content);
+                  setEditing(true);
+                }}
+                disabled={streaming.active}
+                className="inline-flex items-center gap-1 rounded px-1 py-0.5 text-[10px] text-zinc-600 transition hover:bg-overlay/6 hover:text-zinc-300 disabled:opacity-40"
+                title="Edit this prompt and rerun from here"
+              >
+                <Pencil size={9} /> Edit
+              </button>
+            ) : null}
             <span>{relativeTime(message.createdAt)}</span>
           </div>
         </div>

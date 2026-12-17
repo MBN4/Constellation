@@ -136,6 +136,7 @@ export function ChatView() {
                     message={message}
                     isLast={index === messages.length - 1}
                     isStreaming={streaming.active && index === messages.length - 1}
+                    laterCount={messages.length - index - 1}
                   />
                 </div>
               ))}
