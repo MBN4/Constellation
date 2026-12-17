@@ -81,6 +81,8 @@ export class ExchangeWrapper {
   constructor(config: BotConfig) {
     this.config = config;
     this.exchange = this.initializeExchange();
+    this.positionsFile = path.join(process.cwd(), 'data',
+      `positions_${config.exchangeId}_${config.market.replace(/\//g, '_')}.json`);
   }
 
   private initializeExchange(): ccxt.Exchange {
@@ -199,10 +201,8 @@ export class ExchangeWrapper {
     orderType: OrderType,
     price?: number,
     amount?: number
-  ): Promise<{
-    id: string; status: string; filled: number;
-    average: number; timestamp: number; symbol: string;
-  }> {
+  ): Promise<Pick<ccxt.Order, "id" | "status" | "filled" | "average" | "timestamp" | "symbol">> {
+
     let ccxtType: string;
 
     if (orderType === 'market') {
@@ -219,23 +219,9 @@ export class ExchangeWrapper {
       ccxtType = 'market';
     }
 
-    const ccxtSide: 'buy' | 'sell' = side === 'buy' ? 'buy' : 'sell';
-
-    const orderParams: any = {
-      symbol: this.config.market,
-      type: ccxtType,
-      side: ccxtSide,
-    };
-
-    if (price && ccxtType !== 'market') {
-      orderParams.price = price;
-    }
-    if (amount) {
-      orderParams.amount = amount;
-    }
-
+    if (amount == null || !Number.isFinite(amount) || amount <= 0) throw new Error('Positive order amount required');
     try {
-      const order = await this.exchange.createOrder(this.config.market, ccxtType, ccxtSide, amount ?? undefined, price);
+      const order = await this.exchange.createOrder(this.config.market, ccxtType, side, amount, price);
       return {
         id: order.id,
         status: order.status,
@@ -261,7 +247,7 @@ export class ExchangeWrapper {
   // Trailing stop management
   public setTrailingStop(positionId: string, trailDistancePercent: number, positionDirection: TradeDirection): void {
     const leverage = this.config.leverage || 1;
-    this.exchange.getTicker().then(ticker => {
+    this.fetchTicker().then(ticker => {
       const entryPrice = ticker.last;
       const trailDistance = entryPrice * (trailDistancePercent / 100) / leverage;
       this.trailingStops.set(positionId, {
@@ -305,7 +291,7 @@ export class ExchangeWrapper {
     return trailingStop.stopPrice;
   }
 
-  public async fetchBalance(): Promise<ccxt.Balance> {
+  public async fetchBalance(): Promise<ccxt.Balances> {
     return this.exchange.fetchBalance();
   }
 
@@ -323,7 +309,7 @@ export class ExchangeWrapper {
     const orders = await this.exchange.fetchOpenOrders(this.config.market);
     const openOrder = orders.find((o: any) => o.id === positionId || o.status === 'open');
 
-    const entryPrice = openOrder ? openOrder.average : price;
+    const entryPrice = openOrder?.average ?? price;
     const liquidationPrice = this.calculateLiquidationPrice(direction, entryPrice, size);
 
     const position: TradePosition = {
@@ -370,7 +356,7 @@ export class ExchangeWrapper {
     }
 
     const side = position.direction === 'long' ? 'sell' : 'buy';
-    await this.executeOrder(side, 'market');
+    await this.executeOrder(side, 'market', undefined, position.size);
 
     const priceDiff = position.markPrice - position.entryPrice;
     let profit: number;
@@ -432,11 +418,8 @@ export class ExchangeWrapper {
   }
 
   private getMarketPrecision(): number {
-    const markets = this.exchange.markets;
-    if (markets[this.config.market]) {
-      return markets[this.config.market].precision?.amount ?? 8;
-    }
-    return 8;
+    return this.exchange.markets?.[this.config.market]?.precision?.amount ?? 8;
+
   }
 
   // Public getter for market precision number
@@ -490,7 +473,7 @@ export class ExchangeWrapper {
   }
 
 // @ts-ignore - ccxt type definitions
-  private technicalAnalysis(ohlcv: Array<[number, number, number, number, number]>): {
+  public technicalAnalysis(ohlcv: Array<[number, number, number, number, number]>): {
     signal: 'buy' | 'sell' | 'hold';
     confidence: number;
     reasoning: string;
@@ -628,14 +611,6 @@ export class ExchangeWrapper {
   // Persistence - positions
   private positionsFile: string;
 
-  constructorInit(config: BotConfig) {
-    this.positionsFile = path.join(
-      process.cwd(),
-      'data',
-      `positions_${config.exchangeId}_${config.market.replace(/\//g, '_')}.json`
-    );
-  }
-
   private savePosition(position: TradePosition): void {
     const positions = this.loadPositions();
     positions.push(position);
@@ -643,16 +618,6 @@ export class ExchangeWrapper {
     fs.writeFileSync(this.positionsFile, JSON.stringify(positions, null, 2));
   }
 
-  private loadPositions(): TradePosition[] {
-    try {
-      if (fs.existsSync(this.positionsFile)) {
-        return JSON.parse(fs.readFileSync(this.positionsFile, 'utf8'));
-      }
-    } catch (error) {
-      console.error('Error loading positions:', error);
-    }
-    return [];
-  }
 }
 
 // @ts-ignore - ccxt type definitions are broad
@@ -712,11 +677,7 @@ export class TradingBot {
 
       if (openPositions.length === 0 && analysis.signal !== 'hold') {
         await this.evaluateEntry(analysis);
-      } else if (openPositions.length > 0 && analysis.signal === 'close') {
-        for (const pos of openPositions) {
-          await this.exchange.closePosition(pos.id);
-          console.log(`Closed ${pos.id}`);
-        }
+
       }
 
     } catch (error: any) {
