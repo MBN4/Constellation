@@ -12,6 +12,7 @@ import {
   Loader2,
   Monitor,
   RotateCcw,
+  Send,
   Smartphone,
   Moon,
   Square,
@@ -58,6 +59,7 @@ export function ForgeView() {
   const setReference = useApp((s) => s.setForgeReference);
   const setExtra = useApp((s) => s.setForgeExtra);
   const setFidelity = useApp((s) => s.setForgeFidelity);
+  const setFeedback = useApp((s) => s.setForgeFeedback);
   const analyze = useApp((s) => s.analyzeForge);
   const run = useApp((s) => s.runForge);
   const stop = useApp((s) => s.stopForge);
@@ -410,6 +412,58 @@ export function ForgeView() {
         {forge.error ? (
           <div className="flex items-center gap-2 border-b border-rose/25 bg-rose/[0.06] px-3 py-2 text-[11px] text-rose">
             <AlertTriangle size={12} /> {forge.error}
+          </div>
+        ) : null}
+
+        {hasOutput || forge.running ? (
+          <div className="border-b border-line bg-surface-1 px-3 py-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-mute-2">
+                <Wand2 size={9} /> Refine
+              </span>
+              <input
+                value={forge.feedback}
+                onChange={(event) => setFeedback(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !forge.running && forge.feedback.trim() && hasOutput) {
+                    event.preventDefault();
+                    void run(false, { iterate: true });
+                  }
+                }}
+                disabled={forge.running || !hasOutput}
+                maxLength={2000}
+                placeholder="What should change? e.g. “make the toolbar sticky and add a command palette”"
+                className="h-7 min-w-[180px] flex-1 rounded-lg border border-line bg-surface-2 px-2.5 text-[10.5px] text-bone outline-none transition placeholder:text-mute-2/60 focus:border-brand/45 disabled:opacity-50"
+                aria-label="Feedback for the current build"
+              />
+              <button
+                onClick={() => void run(false, { iterate: true })}
+                disabled={forge.running || !hasOutput || !forge.feedback.trim()}
+                className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-bone px-2.5 text-[10.5px] font-medium text-on-bone transition hover:bg-paper disabled:opacity-40"
+                title="Revise the current build with this feedback"
+              >
+                {forge.running ? <Loader2 size={10} className="animate-spin" /> : <Send size={10} />}
+                {forge.running ? "Forging…" : "Revise"}
+              </button>
+            </div>
+            {hasOutput && !forge.running ? (
+              <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                {["Keep the layout, tighten spacing", "Add keyboard shortcuts", "Improve the mobile layout", "Add dark mode"].map(
+                  (suggestion) => (
+                    <button
+                      key={suggestion}
+                      onClick={() => setFeedback(suggestion)}
+                      className="rounded-md border border-line bg-surface-2 px-1.5 py-0.5 text-[9px] text-mute-2 transition hover:border-overlay/20 hover:text-bone"
+                    >
+                      {suggestion}
+                    </button>
+                  ),
+                )}
+                <span className="ml-auto text-[9px] text-mute-2/60">
+                  Revises the current version · each pass is saved in Forged
+                </span>
+              </div>
+            ) : null}
           </div>
         ) : null}
 

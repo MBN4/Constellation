@@ -140,7 +140,9 @@ rails. A 429 is authoritative; the inferred daily clip is a safety margin.
 - **Forge** — point it at a product link or describe an app. It reads the reference page (title,
   headings, interface signals, palette), then writes an original single-file implementation of the
   same workflow — new name, no copied logos, copy or assets, improved in one place, and stamped with
-  a small **MBN** badge. Preview at desktop or phone width, open it, download the HTML, save the
+  a small **MBN** badge. Once forged, a **Refine** bar applies written feedback (or one-click
+  suggestions) to the current build, sending the existing HTML back to the model and saving each pass
+  as a new version. Preview at desktop or phone width, open it, download the HTML, save the
   folder to disk, or hand it to App Builder to iterate. The preview follows the workspace theme
   (a light app is emulated dark in the dark theme); force **app / ink / bone** per session with the
   segmented control beside the device toggle.

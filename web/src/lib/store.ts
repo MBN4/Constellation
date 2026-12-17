@@ -114,6 +114,7 @@ export interface ForgeState {
   reference: string;
   extra: string;
   fidelity: "faithful" | "better";
+  feedback: string;
   analysis: ForgeAnalysis | null;
   analyzing: boolean;
   running: boolean;
@@ -270,8 +271,9 @@ interface AppStore {
   setForgeReference: (value: string) => void;
   setForgeExtra: (value: string) => void;
   setForgeFidelity: (value: "faithful" | "better") => void;
+  setForgeFeedback: (value: string) => void;
   analyzeForge: () => Promise<void>;
-  runForge: (demo?: boolean) => Promise<void>;
+  runForge: (demo?: boolean, opts?: { iterate?: boolean }) => Promise<void>;
   stopForge: () => void;
   loadForgeVersion: (id: string) => void;
   deleteForgeVersion: (id: string) => void;
@@ -633,6 +635,7 @@ export const useApp = create<AppStore>((set, get) => ({
     reference: initialForge.reference ?? "",
     extra: initialForge.extra ?? "",
     fidelity: initialForge.fidelity ?? "better",
+    feedback: "",
     analysis: null,
     analyzing: false,
     running: false,
@@ -2002,6 +2005,10 @@ export const useApp = create<AppStore>((set, get) => ({
     set({ forge });
     persistForge(forge);
   },
+  setForgeFeedback: (value) => {
+    set({ forge: { ...get().forge, feedback: value } });
+  },
+
   setForgeFidelity: (value) => {
     const forge = { ...get().forge, fidelity: value };
     set({ forge });
@@ -2032,7 +2039,7 @@ export const useApp = create<AppStore>((set, get) => ({
     }
   },
 
-  runForge: async (demo = false) => {
+  runForge: async (demo = false, opts = {}) => {
     const state = get().forge;
     if (state.running) return;
     const reference = state.reference.trim();
@@ -2040,6 +2047,12 @@ export const useApp = create<AppStore>((set, get) => ({
       get().toast({ title: "Add a reference first", detail: "A product link or a short description both work.", tone: "warn" });
       return;
     }
+    const feedback = opts.iterate ? state.feedback.trim() : "";
+    if (opts.iterate && !feedback) {
+      get().toast({ title: "Describe the change first", detail: "One line of feedback is enough.", tone: "warn" });
+      return;
+    }
+    const baseHtml = opts.iterate ? state.html : "";
     const convo = get().conversation;
     set({
       forge: {
@@ -2068,6 +2081,8 @@ export const useApp = create<AppStore>((set, get) => ({
         conversationId: convo?.id,
         modelKey: get().settings.defaultModelKey ?? convo?.modelKey,
         demo,
+        feedback: feedback || undefined,
+        currentHtml: baseHtml || undefined,
       },
       {
         signal: forgeAbort.signal,
@@ -2087,7 +2102,7 @@ export const useApp = create<AppStore>((set, get) => ({
               id: crypto.randomUUID(),
               reference,
               title,
-              brief: state.extra,
+              brief: feedback ? `Revise: ${feedback}` : state.extra,
               html,
               code,
               modelName: modelName ?? "Forge",
@@ -2105,6 +2120,7 @@ export const useApp = create<AppStore>((set, get) => ({
                 modelName,
                 activeVersionId: version.id,
                 versions,
+                feedback: "",
                 error: null,
                 limit: null,
                 incomplete: Boolean(event.incomplete),
@@ -2155,6 +2171,7 @@ export const useApp = create<AppStore>((set, get) => ({
         code: version.code,
         modelName: version.modelName,
         activeVersionId: version.id,
+        feedback: "",
         incomplete: version.incomplete,
         error: null,
         limit: null,
