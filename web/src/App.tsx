@@ -59,11 +59,12 @@ function LockScreen() {
   return (
     <div className="relative grid h-screen place-items-center overflow-hidden bg-surface-0 p-6">
       <Aurora />
-      <motion.div
+      <motion.main
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
         className="glass relative z-10 w-full max-w-sm rounded-2xl p-6"
+        aria-label="Unlock Constellation"
       >
         <div className="flex items-center gap-3">
           <Logo size={30} />
@@ -122,7 +123,7 @@ function LockScreen() {
             <code className="text-mute">data/security.json</code>.
           </p>
         </div>
-      </motion.div>
+      </motion.main>
     </div>
   );
 }
@@ -401,9 +402,15 @@ export default function App() {
 
   return (
     <div className={cn("relative flex h-screen w-full overflow-hidden", settings.reduceMotion && "reduce-motion")}>
+      <a
+        href="#main-workspace"
+        className="sr-only z-[120] rounded-lg bg-bone px-3 py-2 text-[11px] font-semibold text-on-bone focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
+      >
+        Skip to workspace
+      </a>
       <Aurora />
       <Sidebar />
-      <main className="relative z-10 flex h-full min-w-0 flex-1 flex-col">
+      <main id="main-workspace" tabIndex={-1} className="relative z-10 flex h-full min-w-0 flex-1 flex-col outline-none">
         {!online || serverDown ? (
           <div className="flex shrink-0 items-center gap-1.5 border-b border-amber/25 bg-amber/[0.08] px-3 py-1.5 text-[10.5px] text-amber">
             <WifiOff size={11} className="shrink-0" />

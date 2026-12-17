@@ -69,7 +69,13 @@ export function ChatView() {
   }, [focusMessageId, conversation?.id, focusMessage]);
 
   return (
-    <div ref={scrollRef} className="scroll-thin relative flex-1 overflow-y-auto overflow-x-hidden">
+    <div
+      ref={scrollRef}
+      className="scroll-thin relative flex-1 overflow-y-auto overflow-x-hidden"
+      role="log"
+      aria-label="Conversation"
+      aria-relevant="additions"
+    >
       <div
         className={cn(
           "mx-auto flex min-h-full w-full flex-col px-4 pb-8 pt-6 sm:px-6",

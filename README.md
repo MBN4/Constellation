@@ -207,6 +207,9 @@ rails. A 429 is authoritative; the inferred daily clip is a safety margin.
   and collapsed state persist locally.
 - **Themes and motion** — Geist + Geist Mono, an ink-and-bone palette, solid colours only, hairline
   surfaces and reduced-motion support. All CSS lives in `web/src/styles.css`.
+- **Accessibility** — skip-to-workspace link, landmark regions, labelled icon buttons, current-page
+  nav state, dialog roles, a polite status region for streaming replies and notifications, visible
+  focus rings, and a CSS `prefers-reduced-motion` fallback alongside the in-app toggle.
 - **Passcode lock & API rate limits** — Settings → **Security** enables a local passcode (salted scrypt
   hash in `data/security.json`), locks the workspace behind a full-screen unlock gate with 12-hour
   HttpOnly session cookies, and offers **Lock now** (five wrong attempts pause sign-in for five

@@ -207,7 +207,7 @@ export function Sidebar() {
         </div>
 
         {/* Workspace nav */}
-        <nav className={cn(collapsed ? "mt-4 px-2" : "mt-5 px-2")}>
+        <nav aria-label="Workspaces" className={cn(collapsed ? "mt-4 px-2" : "mt-5 px-2")}>
           <div
             className={cn(
               "flex items-center justify-between pb-1.5",
@@ -233,6 +233,8 @@ export function Sidebar() {
                 <button
                   key={item.id}
                   onClick={() => setSurface(item.id)}
+                  aria-current={active ? "page" : undefined}
+                  aria-label={collapsed ? `${item.label} ${item.hint}` : undefined}
                   title={collapsed ? `${item.label} ${item.hint}` : undefined}
                   className={cn(
                     "group relative flex items-center transition-colors",

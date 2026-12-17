@@ -59,6 +59,9 @@ export function SettingsModal() {
             exit={{ opacity: 0, y: 14, scale: 0.99 }}
             transition={{ type: "spring", stiffness: 360, damping: 32 }}
             onClick={(event) => event.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Settings"
             className="glass-deep flex h-[min(84vh,720px)] w-full max-w-[900px] overflow-hidden rounded-2xl"
           >
             <div className="hidden w-[190px] shrink-0 flex-col border-r border-line-2 bg-surface-1 p-3 sm:flex">

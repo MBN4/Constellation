@@ -23,7 +23,12 @@ export function Toasts() {
   const dismiss = useApp((s) => s.dismissToast);
 
   return (
-    <div className="pointer-events-none fixed inset-x-3 top-[66px] z-[95] flex flex-col items-end gap-2 sm:left-auto sm:right-4 sm:top-[70px] sm:w-[356px]">
+    <div
+      className="pointer-events-none fixed inset-x-3 top-[66px] z-[95] flex flex-col items-end gap-2 sm:left-auto sm:right-4 sm:top-[70px] sm:w-[356px]"
+      role="status"
+      aria-live="polite"
+      aria-label="Notifications"
+    >
       <AnimatePresence initial={false}>
         {toasts.map((toast) => {
           const tone = TONES[toast.tone];

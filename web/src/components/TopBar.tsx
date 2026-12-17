@@ -199,8 +199,8 @@ export function TopBar() {
               )}
             </>
           ) : streaming.active ? (
-            <span className="inline-flex items-center gap-1 text-brand-soft">
-              <span className="relative h-1.5 w-1.5 rounded-full bg-brand pulse-dot" />
+            <span className="inline-flex items-center gap-1 text-brand-soft" role="status" aria-live="polite">
+              <span className="relative h-1.5 w-1.5 rounded-full bg-brand pulse-dot" aria-hidden="true" />
               {streaming.modelName ?? "Routing"} is generating
             </span>
           ) : model ? (
