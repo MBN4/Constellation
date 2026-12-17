@@ -148,7 +148,10 @@ rails. A 429 is authoritative; the inferred daily clip is a safety margin.
   a per-agent model, and local tools: `list_files`, `read_file`, `write_file`, `run_command` and
   `finish`. Everything is confined to `~/Documents/Constellation Workspace`. File writes and shell
   commands are **off by default** and must be switched on per task; every call streams into a visible
-  step log and is appended to `data/team-log.jsonl`.
+  step log and is appended to `data/team-log.jsonl`. The team view also includes **workspace
+  snapshots** (capture every text file under `data/team-snapshots/`, then restore or delete them to
+  roll back a run) and an **audit log** viewer with the task, summary, permissions and every tool
+  call per logged run.
 - **Canvas split view** (`⌘⇧C`) — the last answer beside the thread, with branch, pin and
   "build from this answer" actions plus a scratch pad.
 - **Context inspector** (`⌘⇧K`) — per-turn token estimates, pinned turns, and what each request

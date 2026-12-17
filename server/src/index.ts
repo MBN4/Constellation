@@ -18,6 +18,13 @@ const { handleCouncil } = await import("./council.js");
 const { handleLedger } = await import("./observability.js");
 const { handleRewind } = await import("./thread-edits.js");
 const { handleCreateShare, handleRevokeShare } = await import("./share.js");
+const {
+  handleListSnapshots,
+  handleCreateSnapshot,
+  handleRestoreSnapshot,
+  handleDeleteSnapshot,
+  handleAuditLog,
+} = await import("./team-ops.js");
 
 // Forge (reference → original implementation) and Team (local agents).
 api.post("/forge/analyze", handleForgeAnalyze);
@@ -26,6 +33,11 @@ api.post("/team/run", handleTeamRun);
 api.get("/team/workspace", (_req: Request, res: Response) => {
   res.json(listWorkspace());
 });
+api.get("/team/snapshots", handleListSnapshots);
+api.post("/team/snapshots", handleCreateSnapshot);
+api.post("/team/snapshots/:id/restore", handleRestoreSnapshot);
+api.delete("/team/snapshots/:id", handleDeleteSnapshot);
+api.get("/team/audit", handleAuditLog);
 
 // Provider health, usage and recent activity ledger.
 api.get("/ledger", handleLedger);

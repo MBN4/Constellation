@@ -13,6 +13,8 @@ import type {
   OllamaModel,
   OllamaPullEvent,
   LedgerResponse,
+  TeamSnapshot,
+  TeamAuditEntry,
 } from "./types";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -75,6 +77,21 @@ export const api = {
     }>(`/conversations/${id}`),
   conversations: () => request<{ conversations: ConversationSummary[] }>("/conversations"),
   health: () => request<{ ok: boolean; uptime: number; now: number }>("/health"),
+  teamSnapshots: () => request<{ snapshots: TeamSnapshot[]; workspace: string }>("/team/snapshots"),
+  createTeamSnapshot: (label: string) =>
+    request<{ snapshot: TeamSnapshot }>("/team/snapshots", {
+      method: "POST",
+      body: JSON.stringify({ label }),
+    }),
+  restoreTeamSnapshot: (id: string) =>
+    request<{ restored: boolean; written: number; removed: number; snapshot: TeamSnapshot }>(
+      `/team/snapshots/${encodeURIComponent(id)}/restore`,
+      { method: "POST" },
+    ),
+  deleteTeamSnapshot: (id: string) =>
+    request<{ deleted: boolean }>(`/team/snapshots/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  teamAudit: (limit = 100) =>
+    request<{ total: number; entries: TeamAuditEntry[] }>(`/team/audit?limit=${limit}`),
   ledger: (limit = 80) => request<LedgerResponse>(`/ledger?limit=${limit}`),
   searchThreads: (query: string) =>
     request<SearchResponse>(`/search?q=${encodeURIComponent(query)}`),

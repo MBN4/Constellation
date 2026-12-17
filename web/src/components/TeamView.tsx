@@ -1,16 +1,19 @@
-import { useMemo } from "react";
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   Bot,
+  Camera,
   Check,
   ChevronRight,
   CircleDot,
   FolderTree,
+  History,
   Loader2,
   Lock,
   Play,
   RefreshCw,
+  RotateCcw,
+  ScrollText,
   ShieldAlert,
   Square,
   Terminal,
@@ -18,8 +21,9 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
+import { api } from "@/lib/api";
 import { useApp } from "@/lib/store";
-import type { AgentRole, TeamAgent, TeamRun } from "@/lib/types";
+import type { AgentRole, TeamAgent, TeamAuditEntry, TeamRun, TeamSnapshot } from "@/lib/types";
 import { cn, relativeTime } from "@/lib/utils";
 
 const ROLE_LABEL: Record<AgentRole, string> = {
@@ -149,6 +153,96 @@ export function TeamView() {
 
   const [editing, setEditing] = useState<string | null>(null);
   const [showWorkspace, setShowWorkspace] = useState(true);
+  const [opsTab, setOpsTab] = useState<"snapshots" | "audit">("snapshots");
+  const [snapshots, setSnapshots] = useState<TeamSnapshot[]>([]);
+  const [audit, setAudit] = useState<{ total: number; entries: TeamAuditEntry[] } | null>(null);
+  const [opsLoading, setOpsLoading] = useState(false);
+  const [opsBusy, setOpsBusy] = useState<string | null>(null);
+  const [snapshotLabel, setSnapshotLabel] = useState("");
+  const [opsError, setOpsError] = useState<string | null>(null);
+  const toast = useApp((s) => s.toast);
+
+  const loadSnapshots = useCallback(async () => {
+    try {
+      const data = await api.teamSnapshots();
+      setSnapshots(data.snapshots);
+      setOpsError(null);
+    } catch (error) {
+      setOpsError((error as Error).message);
+    }
+  }, []);
+
+  const loadAudit = useCallback(async () => {
+    try {
+      const data = await api.teamAudit(60);
+      setAudit(data);
+      setOpsError(null);
+    } catch (error) {
+      setOpsError((error as Error).message);
+    }
+  }, []);
+
+  useEffect(() => {
+    setOpsLoading(true);
+    void Promise.all([loadSnapshots(), loadAudit()]).finally(() => setOpsLoading(false));
+  }, [loadSnapshots, loadAudit]);
+
+  useEffect(() => {
+    if (team.runs.length) void loadAudit();
+  }, [team.runs.length, loadAudit]);
+
+  const createSnapshot = async () => {
+    setOpsBusy("create");
+    try {
+      const data = await api.createTeamSnapshot(snapshotLabel.trim() || "Manual snapshot");
+      setSnapshotLabel("");
+      await loadSnapshots();
+      toast({
+        title: "Workspace snapshot saved",
+        detail: `${data.snapshot.files} files captured for rollback.`,
+        tone: "success",
+      });
+    } catch (error) {
+      setOpsError((error as Error).message);
+    } finally {
+      setOpsBusy(null);
+    }
+  };
+
+  const restoreSnapshot = async (snapshot: TeamSnapshot) => {
+    if (
+      !window.confirm(
+        `Restore the workspace to “${snapshot.label}”? Files added since then will be removed and matching files overwritten.`,
+      )
+    )
+      return;
+    setOpsBusy(snapshot.id);
+    try {
+      const data = await api.restoreTeamSnapshot(snapshot.id);
+      await Promise.all([loadSnapshots(), loadWorkspace()]);
+      toast({
+        title: "Workspace restored",
+        detail: `${data.written} written · ${data.removed} removed`,
+        tone: "success",
+      });
+    } catch (error) {
+      setOpsError((error as Error).message);
+    } finally {
+      setOpsBusy(null);
+    }
+  };
+
+  const removeSnapshot = async (snapshot: TeamSnapshot) => {
+    setOpsBusy(snapshot.id);
+    try {
+      await api.deleteTeamSnapshot(snapshot.id);
+      await loadSnapshots();
+    } catch (error) {
+      setOpsError((error as Error).message);
+    } finally {
+      setOpsBusy(null);
+    }
+  };
 
   const agent = team.agents.find((item) => item.id === team.activeAgentId) ?? team.agents[0];
   const activeRun = team.runs.find((item) => item.id === team.activeRunId) ?? team.runs[0];
@@ -519,6 +613,178 @@ export function TeamView() {
                     Pick an agent, describe one outcome, and switch on only the permissions the task needs. Every tool
                     call appears here as it happens.
                   </p>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-3 rounded-xl border border-line bg-surface-1">
+              <div className="flex flex-wrap items-center gap-1 border-b border-line px-2.5 py-1.5">
+                <button
+                  onClick={() => setOpsTab("snapshots")}
+                  aria-pressed={opsTab === "snapshots"}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] transition",
+                    opsTab === "snapshots" ? "bg-surface-3 text-bone" : "text-mute-2 hover:text-bone",
+                  )}
+                >
+                  <Camera size={10} /> Snapshots
+                  <span className="rounded bg-overlay/6 px-1 text-[8.5px] tabular-nums">{snapshots.length}</span>
+                </button>
+                <button
+                  onClick={() => setOpsTab("audit")}
+                  aria-pressed={opsTab === "audit"}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] transition",
+                    opsTab === "audit" ? "bg-surface-3 text-bone" : "text-mute-2 hover:text-bone",
+                  )}
+                >
+                  <History size={10} /> Audit log
+                  <span className="rounded bg-overlay/6 px-1 text-[8.5px] tabular-nums">
+                    {audit?.total ?? 0}
+                  </span>
+                </button>
+                <button
+                  onClick={() => {
+                    setOpsLoading(true);
+                    void Promise.all([loadSnapshots(), loadAudit()]).finally(() => setOpsLoading(false));
+                  }}
+                  className="ml-auto grid h-5 w-5 place-items-center rounded text-mute-2 transition hover:bg-overlay/5 hover:text-bone"
+                  title="Refresh history"
+                >
+                  {opsLoading ? <Loader2 size={9.5} className="animate-spin" /> : <RefreshCw size={9.5} />}
+                </button>
+              </div>
+
+              {opsError ? (
+                <div className="border-b border-line px-2.5 py-1.5 text-[10px] text-rose">{opsError}</div>
+              ) : null}
+
+              {opsTab === "snapshots" ? (
+                <div className="p-2.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <input
+                      value={snapshotLabel}
+                      onChange={(event) => setSnapshotLabel(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" && opsBusy !== "create") void createSnapshot();
+                      }}
+                      maxLength={80}
+                      placeholder="Label, e.g. before refactor"
+                      className="h-7 min-w-0 flex-1 rounded-md border border-line bg-surface-2 px-2 text-[10.5px] text-bone outline-none placeholder:text-mute-2/60 focus:border-brand/40"
+                    />
+                    <button
+                      onClick={() => void createSnapshot()}
+                      disabled={opsBusy === "create"}
+                      className="inline-flex h-7 items-center gap-1.5 rounded-md bg-bone px-2.5 text-[10.5px] font-medium text-on-bone transition hover:bg-paper disabled:opacity-50"
+                    >
+                      {opsBusy === "create" ? <Loader2 size={10} className="animate-spin" /> : <Camera size={10} />}
+                      Snapshot now
+                    </button>
+                  </div>
+                  <p className="mt-1.5 text-[9.5px] leading-relaxed text-mute-2">
+                    Captures every text file in the workspace (skipping node_modules, .git and binaries) so you can
+                    roll back a run. Stored locally under data/team-snapshots.
+                  </p>
+                  <div className="mt-2 space-y-1">
+                    {snapshots.length ? (
+                      snapshots.map((snapshot) => (
+                        <div
+                          key={snapshot.id}
+                          className="flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-2 py-1.5"
+                        >
+                          <Camera size={10} className="shrink-0 text-mute-2" />
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate text-[10.5px] font-medium text-bone-dim">{snapshot.label}</div>
+                            <div className="text-[9px] text-mute-2">
+                              {snapshot.files} files · {Math.max(1, Math.round(snapshot.bytes / 1024))} KB ·{" "}
+                              {relativeTime(snapshot.createdAt)}
+                            </div>
+                          </div>
+                          <button
+                            onClick={() => void restoreSnapshot(snapshot)}
+                            disabled={opsBusy === snapshot.id}
+                            className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-[9.5px] text-mute transition hover:border-brand/35 hover:text-bone disabled:opacity-50"
+                            title="Restore the workspace to this snapshot"
+                          >
+                            {opsBusy === snapshot.id ? (
+                              <Loader2 size={9} className="animate-spin" />
+                            ) : (
+                              <RotateCcw size={9} />
+                            )}
+                            Restore
+                          </button>
+                          <button
+                            onClick={() => void removeSnapshot(snapshot)}
+                            disabled={opsBusy === snapshot.id}
+                            className="rounded p-1 text-mute-2/50 transition hover:bg-overlay/5 hover:text-rose disabled:opacity-50"
+                            title="Delete snapshot"
+                          >
+                            <Trash2 size={9.5} />
+                          </button>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="rounded-lg border border-dashed border-line-2 py-4 text-center text-[10px] text-mute-2">
+                        {opsLoading ? "Loading snapshots…" : "No snapshots yet. Take one before letting agents write."}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className="scroll-thin max-h-[300px] overflow-auto p-1.5">
+                  {audit?.entries.length ? (
+                    audit.entries.map((entry) => {
+                      const toolsUsed = entry.steps?.filter((step) => step.name) ?? [];
+                      return (
+                        <details key={entry.id} className="group rounded-lg px-1.5 py-1 open:bg-surface-2">
+                          <summary className="flex cursor-pointer list-none items-center gap-2 text-[10px]">
+                            <ScrollText size={10} className="shrink-0 text-mute-2" />
+                            <span className="w-[70px] shrink-0 truncate text-bone-dim">{entry.agent ?? "agent"}</span>
+                            <span className="min-w-0 flex-1 truncate text-mute">
+                              {entry.summary ?? entry.error ?? entry.task ?? "run"}
+                            </span>
+                            {entry.error ? (
+                              <span className="shrink-0 rounded bg-rose/10 px-1 text-[8.5px] text-rose">error</span>
+                            ) : entry.demo ? (
+                              <span className="shrink-0 rounded bg-overlay/6 px-1 text-[8.5px] text-mute-2">demo</span>
+                            ) : null}
+                            <span className="w-[62px] shrink-0 text-right font-mono text-[9px] tabular-nums text-mute-2">
+                              {new Date(entry.at).toLocaleTimeString([], {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                                second: "2-digit",
+                              })}
+                            </span>
+                          </summary>
+                          <div className="mt-1 space-y-1 border-t border-line pt-1 pl-4 text-[9.5px] leading-relaxed text-mute">
+                            {entry.role ? <div>Role: {entry.role}</div> : null}
+                            {entry.task ? <div className="text-bone-dim">Task: {entry.task}</div> : null}
+                            {entry.error ? <div className="text-rose">{entry.error}</div> : null}
+                            {toolsUsed.length ? (
+                              <div className="space-y-0.5">
+                                {toolsUsed.map((step, index) => (
+                                  <div key={index} className="font-mono text-[9px] text-mute-2">
+                                    {step.ok === false ? "✕" : "✓"} {step.name}
+                                    {step.args && step.args !== "{}" ? ` ${step.args.slice(0, 140)}` : ""}
+                                  </div>
+                                ))}
+                              </div>
+                            ) : null}
+                            {entry.allowWrites !== undefined || entry.allowCommands !== undefined ? (
+                              <div>
+                                Permissions: writes {entry.allowWrites ? "on" : "off"} · commands{" "}
+                                {entry.allowCommands ? "on" : "off"}
+                              </div>
+                            ) : null}
+                          </div>
+                        </details>
+                      );
+                    })
+                  ) : (
+                    <div className="py-5 text-center text-[10px] text-mute-2">
+                      {opsLoading ? "Loading audit log…" : "No agent actions logged yet."}
+                    </div>
+                  )}
                 </div>
               )}
             </div>

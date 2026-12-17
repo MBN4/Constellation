@@ -99,6 +99,29 @@ export interface Conversation {
   forkedAt?: number;
 }
 
+export interface TeamSnapshot {
+  id: string;
+  label: string;
+  createdAt: number;
+  files: number;
+  bytes: number;
+}
+
+export interface TeamAuditEntry {
+  id: string;
+  at: number;
+  agent?: string;
+  role?: string;
+  task?: string;
+  summary?: string;
+  error?: string;
+  model?: string;
+  allowWrites?: boolean;
+  allowCommands?: boolean;
+  demo?: boolean;
+  steps?: Array<{ name?: string; ok?: boolean; output?: string; args?: string; text?: string; kind?: string }>;
+}
+
 export interface LedgerEvent {
   id: string;
   at: number;
