@@ -8,7 +8,10 @@ import {
   CircleDot,
   Clock,
   FolderTree,
+  GitBranch,
+  Github,
   History,
+  Link2,
   Loader2,
   Lock,
   Play,
@@ -19,12 +22,13 @@ import {
   Square,
   Terminal,
   Trash2,
+  Upload,
   UserPlus,
   Users,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { useApp } from "@/lib/store";
-import type { AgentRole, TeamAgent, TeamAuditEntry, TeamRun, TeamSnapshot } from "@/lib/types";
+import type { AgentRole, GithubStatus, TeamAgent, TeamAuditEntry, TeamRun, TeamSnapshot } from "@/lib/types";
 import { cn, relativeTime } from "@/lib/utils";
 
 const ROLE_LABEL: Record<AgentRole, string> = {
@@ -154,7 +158,7 @@ export function TeamView() {
 
   const [editing, setEditing] = useState<string | null>(null);
   const [showWorkspace, setShowWorkspace] = useState(true);
-  const [opsTab, setOpsTab] = useState<"snapshots" | "audit" | "schedules">("snapshots");
+  const [opsTab, setOpsTab] = useState<"snapshots" | "audit" | "schedules" | "github">("snapshots");
   const schedules = useApp((s) => s.schedules);
   const addSchedule = useApp((s) => s.addSchedule);
   const toggleSchedule = useApp((s) => s.toggleSchedule);
@@ -665,6 +669,16 @@ export function TeamView() {
                   <span className="rounded bg-overlay/6 px-1 text-[8.5px] tabular-nums">{schedules.length}</span>
                 </button>
                 <button
+                  onClick={() => setOpsTab("github")}
+                  aria-pressed={opsTab === "github"}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] transition",
+                    opsTab === "github" ? "bg-surface-3 text-bone" : "text-mute-2 hover:text-bone",
+                  )}
+                >
+                  <Github size={10} /> GitHub
+                </button>
+                <button
                   onClick={() => {
                     setOpsLoading(true);
                     void Promise.all([loadSnapshots(), loadAudit()]).finally(() => setOpsLoading(false));
@@ -807,7 +821,7 @@ export function TeamView() {
                     </div>
                   )}
                 </div>
-              ) : (
+              ) : opsTab === "schedules" ? (
                 <div className="p-2.5">
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap gap-1.5">
@@ -958,6 +972,8 @@ export function TeamView() {
                     )}
                   </div>
                 </div>
+              ) : (
+                <TeamGithubPanel />
               )}
             </div>
 
@@ -978,6 +994,298 @@ export function TeamView() {
           <span className="ml-auto">{team.agents.length} agents · {team.runs.length} runs</span>
         </div>
       </section>
+    </div>
+  );
+}
+
+function TeamGithubPanel() {
+  const toast = useApp((s) => s.toast);
+  const [status, setStatus] = useState<GithubStatus | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [remoteUrl, setRemoteUrl] = useState("");
+  const [branchName, setBranchName] = useState("");
+  const [message, setMessage] = useState("");
+  const [push, setPush] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await api.githubStatus();
+      setStatus(data);
+      setRemoteUrl((current) => current || data.remote || "");
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const apply = (next: GithubStatus) => {
+    setStatus(next);
+    if (next.remote) setRemoteUrl(next.remote);
+  };
+
+  const run = async (kind: string, action: () => Promise<GithubStatus>, success: string, detail?: string) => {
+    setBusy(kind);
+    setError(null);
+    try {
+      const next = await action();
+      apply(next);
+      toast({ title: success, detail, tone: "success" });
+      return true;
+    } catch (err) {
+      const message = (err as Error).message;
+      setError(message);
+      toast({ title: "GitHub action failed", detail: message, tone: "error" });
+      return false;
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  if (loading && !status) {
+    return (
+      <div className="flex items-center justify-center gap-2 py-6 text-[10px] text-mute-2">
+        <Loader2 size={11} className="animate-spin" /> Checking workspace git state…
+      </div>
+    );
+  }
+
+  if (error && !status) {
+    return <div className="p-2.5 text-[10px] text-rose">{error}</div>;
+  }
+
+  if (!status) return null;
+
+  if (!status.available) {
+    return (
+      <div className="p-2.5 text-[10px] leading-relaxed text-mute-2">
+        Git is not installed on this machine. Install Git, then refresh this tab to version and push the workspace.
+      </div>
+    );
+  }
+
+  if (!status.repo) {
+    return (
+      <div className="p-2.5">
+        <div className="rounded-lg border border-dashed border-line-2 px-3 py-4 text-center">
+          <Github size={16} className="mx-auto text-mute-2" />
+          <p className="mt-2 text-[11px] font-medium text-bone-dim">Workspace is not a git repository yet</p>
+          <p className="mx-auto mt-1 max-w-md text-[10px] leading-relaxed text-mute-2">
+            Initialise git inside{" "}
+            <code className="rounded bg-overlay/5 px-1 font-mono text-[9px]">{status.workspace}</code>, then connect
+            a GitHub remote, commit agent changes and push a branch.
+          </p>
+          <button
+            onClick={() => void run("init", () => api.githubInit(), "Repository initialised", "Branch main is ready. Connect a GitHub remote next.")}
+            disabled={busy === "init"}
+            className="mt-3 inline-flex h-7 items-center gap-1.5 rounded-md bg-bone px-2.5 text-[10.5px] font-medium text-on-bone transition hover:bg-paper disabled:opacity-50"
+          >
+            {busy === "init" ? <Loader2 size={10} className="animate-spin" /> : <GitBranch size={10} />}
+            Initialise repository
+          </button>
+        </div>
+        {error ? <div className="mt-2 text-[10px] text-rose">{error}</div> : null}
+      </div>
+    );
+  }
+
+  const githubLink =
+    status.remote && status.remote.startsWith("https://github.com/")
+      ? status.remote.replace(/\.git$/, "")
+      : null;
+
+  return (
+    <div className="p-2.5">
+      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-surface-2 px-2.5 py-2">
+        <GitBranch size={11} className="text-mute-2" />
+        <span className="font-mono text-[10.5px] text-bone-dim">{status.branch ?? "HEAD"}</span>
+        {githubLink ? (
+          <a
+            href={githubLink}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-w-0 items-center gap-1 truncate text-[9.5px] text-brand-soft hover:underline"
+          >
+            <Link2 size={9} className="shrink-0" />
+            <span className="truncate">{status.remote?.replace(/^https:\/\/github\.com\//, "")}</span>
+          </a>
+        ) : status.remote ? (
+          <span className="truncate font-mono text-[9px] text-mute-2">{status.remote}</span>
+        ) : (
+          <span className="text-[9.5px] text-amber">no origin remote</span>
+        )}
+        <span className="ml-auto inline-flex items-center gap-1 text-[9.5px] text-mute-2">
+          {status.dirty.length ? (
+            <span className="text-amber">{status.dirty.length} changed</span>
+          ) : (
+            <span className="inline-flex items-center gap-1 text-mint/80">
+              <Check size={9} /> clean
+            </span>
+          )}
+          <button
+            onClick={() => void load()}
+            disabled={loading}
+            className="ml-1 grid h-5 w-5 place-items-center rounded text-mute-2 transition hover:bg-overlay/5 hover:text-bone"
+            title="Refresh git status"
+          >
+            {loading ? <Loader2 size={9} className="animate-spin" /> : <RefreshCw size={9} />}
+          </button>
+        </span>
+      </div>
+
+      {status.dirty.length ? (
+        <div className="scroll-thin mt-1.5 max-h-24 overflow-auto rounded-lg border border-line bg-surface-1 p-1.5">
+          {status.dirty.slice(0, 20).map((entry) => (
+            <div key={`${entry.code}-${entry.path}`} className="flex items-center gap-2 px-1 py-0.5 text-[9.5px]">
+              <span className="w-4 shrink-0 font-mono text-amber">{entry.code}</span>
+              <span className="truncate font-mono text-mute">{entry.path}</span>
+            </div>
+          ))}
+          {status.dirty.length > 20 ? (
+            <div className="px-1 pt-0.5 text-[9px] text-mute-2">+{status.dirty.length - 20} more</div>
+          ) : null}
+        </div>
+      ) : null}
+
+      <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+        <div className="flex gap-1">
+          <input
+            value={remoteUrl}
+            onChange={(event) => setRemoteUrl(event.target.value)}
+            placeholder="https://github.com/owner/repo.git"
+            aria-label="GitHub remote URL"
+            className="h-7 min-w-0 flex-1 rounded-md border border-line bg-surface-2 px-2 text-[10px] text-bone outline-none placeholder:text-mute-2/60 focus:border-brand/40"
+          />
+          <button
+            onClick={() =>
+              void run(
+                "remote",
+                () => api.githubRemote(remoteUrl.trim()),
+                status.remote ? "Origin updated" : "Origin connected",
+                remoteUrl.trim(),
+              )
+            }
+            disabled={!remoteUrl.trim() || busy === "remote"}
+            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-line bg-surface-3 px-2 text-[10px] text-bone-dim transition hover:text-bone disabled:opacity-40"
+          >
+            {busy === "remote" ? <Loader2 size={9} className="animate-spin" /> : <Link2 size={9} />}
+            {status.remote ? "Update" : "Connect"}
+          </button>
+        </div>
+        <div className="flex gap-1">
+          <input
+            value={branchName}
+            onChange={(event) => setBranchName(event.target.value)}
+            placeholder="New branch, e.g. agent/cleanup"
+            aria-label="New branch name"
+            maxLength={80}
+            className="h-7 min-w-0 flex-1 rounded-md border border-line bg-surface-2 px-2 text-[10px] text-bone outline-none placeholder:text-mute-2/60 focus:border-brand/40"
+          />
+          <button
+            onClick={async () => {
+              const ok = await run(
+                "branch",
+                () => api.githubBranch(branchName.trim()),
+                "Switched branch",
+                branchName.trim(),
+              );
+              if (ok) setBranchName("");
+            }}
+            disabled={!branchName.trim() || busy === "branch"}
+            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-line bg-surface-3 px-2 text-[10px] text-bone-dim transition hover:text-bone disabled:opacity-40"
+          >
+            {busy === "branch" ? <Loader2 size={9} className="animate-spin" /> : <GitBranch size={9} />}
+            Branch
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+        <input
+          value={message}
+          onChange={(event) => setMessage(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && message.trim() && busy === null) {
+              event.preventDefault();
+              void run(
+                "commit",
+                () => api.githubCommit(message.trim(), push),
+                push ? "Committed and pushed" : "Committed locally",
+                message.trim(),
+              ).then((ok) => {
+                if (ok) setMessage("");
+              });
+            }
+          }}
+          maxLength={500}
+          placeholder="Commit message, e.g. “Agent: tidy notes”"
+          aria-label="Commit message"
+          className="h-7 min-w-[160px] flex-1 rounded-md border border-line bg-surface-2 px-2 text-[10.5px] text-bone outline-none placeholder:text-mute-2/60 focus:border-brand/40"
+        />
+        <label className="inline-flex items-center gap-1 text-[9.5px] text-mute-2">
+          <input
+            type="checkbox"
+            checked={push}
+            onChange={(event) => setPush(event.target.checked)}
+            className="accent-[#8d99ff]"
+          />
+          push
+        </label>
+        <button
+          onClick={() =>
+            void run(
+              "commit",
+              () => api.githubCommit(message.trim(), push),
+              push ? "Committed and pushed" : "Committed locally",
+              message.trim(),
+            ).then((ok) => {
+              if (ok) setMessage("");
+            })
+          }
+          disabled={!message.trim() || busy === "commit"}
+          className="inline-flex h-7 items-center gap-1.5 rounded-md bg-bone px-2.5 text-[10.5px] font-medium text-on-bone transition hover:bg-paper disabled:opacity-40"
+        >
+          {busy === "commit" ? <Loader2 size={10} className="animate-spin" /> : <Upload size={10} />}
+          {push ? "Commit & push" : "Commit"}
+        </button>
+      </div>
+      {error ? <div className="mt-1.5 text-[10px] text-rose">{error}</div> : null}
+
+      <div className="mt-2">
+        <div className="mb-1 flex items-center justify-between text-[9px] uppercase tracking-[0.14em] text-mute-2">
+          <span>Recent commits</span>
+          <span>{status.dirty.length ? "uncommitted changes present" : "working tree clean"}</span>
+        </div>
+        <div className="space-y-0.5">
+          {status.commits.length ? (
+            status.commits.map((commit) => (
+              <div key={commit.hash} className="flex items-center gap-2 rounded-md px-1 py-0.5 text-[10px]">
+                <span className="shrink-0 font-mono text-[9px] text-brand-soft">{commit.hash}</span>
+                <span className="min-w-0 flex-1 truncate text-bone-dim">{commit.subject}</span>
+                <span className="shrink-0 text-[9px] text-mute-2">
+                  {commit.author} · {commit.date}
+                </span>
+              </div>
+            ))
+          ) : (
+            <div className="rounded-lg border border-dashed border-line-2 py-3 text-center text-[10px] text-mute-2">
+              No commits yet. Write a message and commit the workspace.
+            </div>
+          )}
+        </div>
+      </div>
+      <p className="mt-2 text-[9px] leading-relaxed text-mute-2/80">
+        Uses the local git CLI in the workspace. Pushing needs credentials configured for GitHub (SSH or gh auth).
+        Only GitHub remotes are accepted.
+      </p>
     </div>
   );
 }

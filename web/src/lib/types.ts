@@ -481,3 +481,24 @@ export type ServerEvent =
   | { type: "usage"; context: ContextUsage; promptTokens?: number }
   | { type: "done"; conversation?: Conversation; messageId?: string; modelKey?: string; interrupted?: boolean; retryAt?: number; demo?: boolean; error?: string; context?: ContextUsage }
   | { type: "error"; message: string; retryAt?: number; recommendations?: RecPayload[] };
+
+export interface GithubCommit {
+  hash: string;
+  date: string;
+  author: string;
+  subject: string;
+}
+
+export interface GithubStatus {
+  available: boolean;
+  repo: boolean;
+  branch: string | null;
+  remote: string | null;
+  dirty: Array<{ code: string; path: string }>;
+  commits: GithubCommit[];
+  workspace: string;
+  initialized?: boolean;
+  committed?: boolean;
+  pushed?: boolean;
+  hash?: string | null;
+}

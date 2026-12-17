@@ -15,6 +15,7 @@ import type {
   LedgerResponse,
   TeamSnapshot,
   TeamAuditEntry,
+  GithubStatus,
 } from "./types";
 
 export class ApiError extends Error {
@@ -135,6 +136,23 @@ export const api = {
     request<{ deleted: boolean }>(`/team/snapshots/${encodeURIComponent(id)}`, { method: "DELETE" }),
   teamAudit: (limit = 100) =>
     request<{ total: number; entries: TeamAuditEntry[] }>(`/team/audit?limit=${limit}`),
+  githubStatus: () => request<GithubStatus>("/team/github"),
+  githubInit: () => request<GithubStatus>("/team/github/init", { method: "POST" }),
+  githubRemote: (url: string) =>
+    request<GithubStatus>("/team/github/remote", {
+      method: "POST",
+      body: JSON.stringify({ url }),
+    }),
+  githubBranch: (name: string) =>
+    request<GithubStatus>("/team/github/branch", {
+      method: "POST",
+      body: JSON.stringify({ name }),
+    }),
+  githubCommit: (message: string, push: boolean) =>
+    request<GithubStatus>("/team/github/commit", {
+      method: "POST",
+      body: JSON.stringify({ message, push }),
+    }),
   exportData: () =>
     request<{ format: string; exportedAt: number; settings: Record<string, unknown>; conversations: Conversation[] }>(
       "/data/export",

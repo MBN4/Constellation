@@ -155,7 +155,10 @@ rails. A 429 is authoritative; the inferred daily clip is a safety margin.
   roll back a run), an **audit log** viewer with the task, summary, permissions and every tool
   call per logged run, and **schedules** — a recurring task per agent (15 minutes to daily, with
   per-schedule write/command permissions) that runs in the background while the app is open and
-  reports its result in Recent runs, the audit log and the snapshot history.
+  reports its result in Recent runs, the audit log and the snapshot history. A **GitHub** tab
+  initialises git in the workspace, connects a GitHub remote (HTTPS or SSH), creates/switches
+  branches, commits changed files and optionally pushes the current branch, showing dirty files and
+  recent commits.
 - **Builder source edits & preview console** — App Builder's Code view can be hand-edited and saved as a
   new build version (rendered immediately in Preview, with diffs/history intact). The **Console** button
   in the preview address bar opens a log drawer capturing `console.*`, uncaught errors and unhandled

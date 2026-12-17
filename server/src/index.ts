@@ -29,6 +29,13 @@ const {
   handleSecurityConfig,
 } = await import("./security.js");
 const {
+  handleGithubStatus,
+  handleGithubInit,
+  handleGithubRemote,
+  handleGithubBranch,
+  handleGithubCommit,
+} = await import("./team-github.js");
+const {
   handleListSnapshots,
   handleCreateSnapshot,
   handleRestoreSnapshot,
@@ -48,6 +55,11 @@ api.post("/team/snapshots", handleCreateSnapshot);
 api.post("/team/snapshots/:id/restore", handleRestoreSnapshot);
 api.delete("/team/snapshots/:id", handleDeleteSnapshot);
 api.get("/team/audit", handleAuditLog);
+api.get("/team/github", handleGithubStatus);
+api.post("/team/github/init", handleGithubInit);
+api.post("/team/github/remote", handleGithubRemote);
+api.post("/team/github/branch", handleGithubBranch);
+api.post("/team/github/commit", handleGithubCommit);
 
 // Passcode lock and API rate limiting.
 api.get("/security/status", handleSecurityStatus);
