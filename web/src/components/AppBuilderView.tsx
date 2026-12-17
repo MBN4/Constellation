@@ -19,11 +19,14 @@ import {
   Loader2,
   Monitor,
   Moon,
+  Pencil,
   RefreshCw,
+  Save,
   Smartphone,
   Sun,
   Sparkles,
   Square,
+  Terminal,
   Trash2,
   TriangleAlert,
   Wand2,
@@ -159,13 +162,19 @@ export function AppBuilderView() {
   const setModal = useApp((s) => s.setModal);
   const loadVersion = useApp((s) => s.loadBuildVersion);
   const deleteVersion = useApp((s) => s.deleteBuildVersion);
+  const applyBuildEdit = useApp((s) => s.applyBuildEdit);
   const toast = useApp((s) => s.toast);
 
   const [view, setView] = useState<"preview" | "code">("preview");
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
   const [showHistory, setShowHistory] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [showConsole, setShowConsole] = useState(false);
+  const [logs, setLogs] = useState<Array<{ id: string; level: string; text: string; at: number }>>([]);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const streamRef = useRef<HTMLPreElement>(null);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
 
   const modelKey = conversation?.modelKey ?? settings.defaultModelKey ?? models[0]?.key ?? "";
   const workspaceMode = theme === "light" ? "light" : "dark";
@@ -175,6 +184,35 @@ export function AppBuilderView() {
     const el = streamRef.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [builder.code]);
+
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      const data = event.data as { source?: string; level?: string; text?: string } | null;
+      if (!data || data.source !== "constellation-preview") return;
+      if (iframeRef.current && event.source !== iframeRef.current.contentWindow) return;
+      setLogs((previous) => [
+        ...previous.slice(-79),
+        {
+          id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+          level: typeof data.level === "string" ? data.level : "log",
+          text: String(data.text ?? "").slice(0, 1200),
+          at: Date.now(),
+        },
+      ]);
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
+
+  useEffect(() => {
+    setLogs([]);
+  }, [builder.activeVersionId]);
+
+  useEffect(() => {
+    if (!editing) setDraft(builder.code);
+  }, [builder.code, editing]);
+
+  const errorCount = useMemo(() => logs.filter((entry) => entry.level === "error").length, [logs]);
 
   useEffect(() => {
     const el = textareaRef.current;
@@ -564,6 +602,26 @@ export function AppBuilderView() {
               {builder.html ? "preview.local/index.html" : "preview.local — waiting for a build"}
             </div>
             <div className="flex items-center gap-2 text-[9px] text-mute-2">
+              {builder.html ? (
+                <button
+                  onClick={() => setShowConsole((value) => !value)}
+                  aria-pressed={showConsole}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[9px] transition",
+                    showConsole
+                      ? "border-overlay/20 bg-overlay/8 text-bone-dim"
+                      : "border-line text-mute-2 hover:text-bone",
+                  )}
+                  title="Toggle preview console"
+                >
+                  <Terminal size={9} /> Console
+                  {logs.length ? (
+                    <span className={cn("tabular-nums", errorCount ? "text-rose" : "text-mute-2")}>
+                      {logs.length}
+                    </span>
+                  ) : null}
+                </button>
+              ) : null}
               {builder.running ? (
                 <span className="inline-flex items-center gap-1 text-sky">
                   <Loader2 size={9} className="animate-spin" /> streaming
@@ -580,16 +638,72 @@ export function AppBuilderView() {
 
           <div className="scroll-thin min-h-0 flex-1 overflow-auto p-3 sm:p-4">
             {view === "code" ? (
-              <div className="h-full overflow-hidden rounded-xl border border-line bg-surface-0">
-                <div className="flex items-center justify-between border-b border-line px-3 py-1.5">
+              <div className="flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface-0">
+                <div className="flex items-center gap-2 border-b border-line px-3 py-1.5">
                   <span className="font-mono text-[9.5px] uppercase tracking-[0.16em] text-mute-2">
                     index.html
                   </span>
-                  <span className="font-mono text-[9px] text-mute-2">{codeLines} lines</span>
+                  <span className="font-mono text-[9px] text-mute-2">
+                    {codeLines} lines{builder.modelName ? ` · ${builder.modelName}` : ""}
+                  </span>
+                  <div className="ml-auto flex items-center gap-1.5">
+                    {editing ? (
+                      <>
+                        <button
+                          onClick={() => {
+                            setEditing(false);
+                            setDraft(builder.code);
+                          }}
+                          className="rounded-md px-2 py-1 text-[10px] text-mute-2 transition hover:bg-overlay/5 hover:text-bone"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          onClick={() => {
+                            const next = draft.trim();
+                            if (!next) return;
+                            applyBuildEdit(next, "manual edit");
+                            setEditing(false);
+                            toast({
+                              title: "Build updated",
+                              detail: "Your edit is live in the preview and saved as a new version.",
+                              tone: "success",
+                            });
+                          }}
+                          disabled={!draft.trim() || draft === builder.code}
+                          className="inline-flex items-center gap-1 rounded-md bg-bone px-2 py-1 text-[10px] font-medium text-on-bone transition hover:bg-paper disabled:opacity-40"
+                        >
+                          <Save size={9} /> Save edit
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        onClick={() => {
+                          setDraft(builder.code);
+                          setEditing(true);
+                        }}
+                        disabled={!builder.code || builder.running}
+                        className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-[10px] text-mute transition hover:border-overlay/20 hover:text-bone disabled:opacity-40"
+                        title="Hand-edit the HTML and render it instantly"
+                      >
+                        <Pencil size={9} /> Edit source
+                      </button>
+                    )}
+                  </div>
                 </div>
-                <pre className="scroll-thin h-[calc(100%-30px)] overflow-auto p-3 font-mono text-[10.5px] leading-relaxed text-bone-dim">
-                  <code>{builder.code || "// Nothing built yet. Write a brief and press Build."}</code>
-                </pre>
+                {editing ? (
+                  <textarea
+                    value={draft}
+                    onChange={(event) => setDraft(event.target.value)}
+                    spellCheck={false}
+                    aria-label="Edit index.html source"
+                    className="scroll-thin min-h-0 flex-1 resize-none bg-transparent p-3 font-mono text-[10.5px] leading-relaxed text-bone-dim outline-none"
+                  />
+                ) : (
+                  <pre className="scroll-thin min-h-0 flex-1 overflow-auto p-3 font-mono text-[10.5px] leading-relaxed text-bone-dim">
+                    <code>{builder.code || "// Nothing built yet. Write a brief and press Build."}</code>
+                  </pre>
+                )}
               </div>
             ) : builder.html ? (
               <div className="mx-auto flex h-full flex-col gap-2">
@@ -615,7 +729,7 @@ export function AppBuilderView() {
                 ) : null}
                 <div
                   className={cn(
-                    "min-h-0 flex-1 overflow-hidden rounded-xl border border-line transition-all duration-300",
+                    "flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-line transition-all duration-300",
                     builder.incomplete
                       ? "bg-surface-0"
                       : "bg-surface-1 shadow-[0_30px_80px_-50px_rgba(0,0,0,0.9)]",
@@ -650,12 +764,70 @@ export function AppBuilderView() {
                       </div>
                     </div>
                   ) : (
-                    <iframe
-                      title="App preview"
-                      srcDoc={previewDoc(builder.html, previewTheme, workspaceMode)}
-                      sandbox="allow-scripts allow-forms allow-modals allow-popups"
-                      className="h-full w-full bg-transparent"
-                    />
+                    <>
+                      <iframe
+                        ref={iframeRef}
+                        title="App preview"
+                        srcDoc={previewDoc(builder.html, previewTheme, workspaceMode, { bridge: true })}
+                        sandbox="allow-scripts allow-forms allow-modals allow-popups"
+                        className="min-h-0 w-full flex-1 bg-transparent"
+                      />
+                      {showConsole ? (
+                        <div className="shrink-0 border-t border-line bg-surface-0">
+                          <div className="flex items-center gap-1.5 border-b border-line px-2.5 py-1">
+                            <Terminal size={9} className="text-mute-2" />
+                            <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-mute-2">
+                              Preview console
+                            </span>
+                            {errorCount ? (
+                              <span className="rounded bg-rose/10 px-1 text-[8.5px] text-rose">
+                                {errorCount} error{errorCount === 1 ? "" : "s"}
+                              </span>
+                            ) : null}
+                            <button
+                              onClick={() => setLogs([])}
+                              className="ml-auto rounded px-1.5 py-0.5 text-[9px] text-mute-2 transition hover:bg-overlay/5 hover:text-bone"
+                            >
+                              Clear
+                            </button>
+                          </div>
+                          <div className="scroll-thin max-h-32 min-h-[56px] overflow-auto px-2.5 py-1.5 font-mono text-[9.5px] leading-relaxed">
+                            {logs.length ? (
+                              logs.map((entry) => (
+                                <div key={entry.id} className="flex gap-2 border-b border-line/40 py-0.5 last:border-b-0">
+                                  <span className="w-[52px] shrink-0 text-right text-mute-2/70">
+                                    {new Date(entry.at).toLocaleTimeString([], {
+                                      hour: "2-digit",
+                                      minute: "2-digit",
+                                      second: "2-digit",
+                                    })}
+                                  </span>
+                                  <span
+                                    className={cn(
+                                      "w-[34px] shrink-0 uppercase",
+                                      entry.level === "error"
+                                        ? "text-rose"
+                                        : entry.level === "warn"
+                                          ? "text-amber"
+                                          : "text-mute-2",
+                                    )}
+                                  >
+                                    {entry.level}
+                                  </span>
+                                  <span className="min-w-0 flex-1 whitespace-pre-wrap break-words text-bone-dim/85">
+                                    {entry.text || "(empty)"}
+                                  </span>
+                                </div>
+                              ))
+                            ) : (
+                              <div className="py-1 text-mute-2">
+                                Console output and page errors from the preview appear here.
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      ) : null}
+                    </>
                   )}
                 </div>
               </div>

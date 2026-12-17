@@ -266,6 +266,7 @@ interface AppStore {
   saveBuildToThread: () => Promise<void>;
   loadBuildVersion: (id: string) => void;
   deleteBuildVersion: (id: string) => void;
+  applyBuildEdit: (html: string, label?: string) => void;
   setForgeReference: (value: string) => void;
   setForgeExtra: (value: string) => void;
   setForgeFidelity: (value: "faithful" | "better") => void;
@@ -1957,6 +1958,38 @@ export const useApp = create<AppStore>((set, get) => ({
     const versions = get().builder.versions.filter((v) => v.id !== id);
     persistBuilds(versions);
     set({ builder: { ...get().builder, versions } });
+  },
+
+  applyBuildEdit: (html, label) => {
+    const state = get().builder;
+    const next = html.trim();
+    if (!next) return;
+    const previous = state.versions.find((v) => v.id === state.activeVersionId);
+    const version: BuildVersion = {
+      id: crypto.randomUUID(),
+      brief: label ? `${state.brief} · ${label}` : state.brief,
+      html: next,
+      code: next,
+      modelName: "Manual edit",
+      createdAt: Date.now(),
+      incomplete: !/<\/html>/i.test(next) || buildLooksBlank(next),
+    };
+    const versions = [version, ...state.versions].slice(0, 12);
+    persistBuilds(versions);
+    set({
+      builder: {
+        ...state,
+        brief: previous?.brief ?? state.brief,
+        html: next,
+        code: next,
+        modelName: version.modelName,
+        activeVersionId: version.id,
+        versions,
+        error: null,
+        limit: null,
+        incomplete: Boolean(version.incomplete),
+      },
+    });
   },
 
   setForgeReference: (value) => {

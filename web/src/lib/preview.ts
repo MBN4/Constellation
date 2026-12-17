@@ -23,31 +23,47 @@ export function resolvePreviewTheme(preference: PreviewTheme, workspace: Preview
   return preference === "auto" ? workspace : preference;
 }
 
-export function previewDoc(html: string, preference: PreviewTheme, workspace: PreviewMode): string {
+export function previewDoc(
+  html: string,
+  preference: PreviewTheme,
+  workspace: PreviewMode,
+  opts: { bridge?: boolean } = {},
+): string {
   if (!html.trim()) return html;
 
   const target = resolvePreviewTheme(preference, workspace);
   const declared = declaredBackgroundMode(html);
 
+  let out: string;
   // Nothing painted: let the themed frame show through with matching defaults.
   if (!declared) {
-    return inject(
+    out = inject(
       html,
       `html{color-scheme:${target};background:transparent}` + `html,body{background:transparent}`,
     );
+  } else if (declared === target) {
+    // The app already lives in the requested theme — leave it exactly as built.
+    out = inject(html, `html{color-scheme:${target}}`);
+  } else {
+    // Mismatch: emulate the other theme without touching the app's CSS.
+    out = inject(
+      html,
+      `html{color-scheme:${target};background:transparent;filter:invert(1) hue-rotate(180deg)}` +
+        `img,video,canvas,picture,svg image{filter:invert(1) hue-rotate(180deg)}`,
+    );
   }
+  return opts.bridge ? injectBridge(out) : out;
+}
 
-  // The app already lives in the requested theme — leave it exactly as built.
-  if (declared === target) {
-    return inject(html, `html{color-scheme:${target}}`);
-  }
+const BRIDGE_SCRIPT = `<script data-constellation-bridge>(function(){try{var send=function(level,args){try{var text=Array.prototype.map.call(args,function(a){if(typeof a==="string")return a;if(a instanceof Error)return a.name+": "+a.message;try{return JSON.stringify(a);}catch(e){return String(a);}}).join(" ");parent.postMessage({source:"constellation-preview",level:level,text:text.slice(0,1200)},"*");}catch(e){}};["log","info","warn","error","debug"].forEach(function(level){var original=console[level];console[level]=function(){send(level,arguments);try{original.apply(console,arguments);}catch(e){}};});window.addEventListener("error",function(e){send("error",[e.message||"Script error",e.filename?e.filename+":"+e.lineno:""]);});window.addEventListener("unhandledrejection",function(e){send("error",["Unhandled rejection",e.reason]);});}catch(e){}})();</script>`
 
-  // Mismatch: emulate the other theme without touching the app's CSS.
-  return inject(
-    html,
-    `html{color-scheme:${target};background:transparent;filter:invert(1) hue-rotate(180deg)}` +
-      `img,video,canvas,picture,svg image{filter:invert(1) hue-rotate(180deg)}`,
-  );
+function injectBridge(html: string): string {
+  // Install before the app's own scripts so early logs and boot errors are captured.
+  if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, (match) => `${match}${BRIDGE_SCRIPT}`);
+  if (/<html[^>]*>/i.test(html)) return html.replace(/<html[^>]*>/i, (match) => `${match}${BRIDGE_SCRIPT}`);
+  if (/<\/body>/i.test(html)) return html.replace(/<\/body>/i, () => `${BRIDGE_SCRIPT}</body>`);
+  if (/<\/html>/i.test(html)) return html.replace(/<\/html>/i, () => `${BRIDGE_SCRIPT}</html>`);
+  return `${BRIDGE_SCRIPT}${html}`;
 }
 
 function inject(html: string, css: string): string {

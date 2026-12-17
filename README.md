@@ -152,6 +152,10 @@ rails. A 429 is authoritative; the inferred daily clip is a safety margin.
   snapshots** (capture every text file under `data/team-snapshots/`, then restore or delete them to
   roll back a run) and an **audit log** viewer with the task, summary, permissions and every tool
   call per logged run.
+- **Builder source edits & preview console** — App Builder's Code view can be hand-edited and saved as a
+  new build version (rendered immediately in Preview, with diffs/history intact). The **Console** button
+  in the preview address bar opens a log drawer capturing `console.*`, uncaught errors and unhandled
+  rejections from the previewed app via a postMessage bridge.
 - **Canvas split view** (`⌘⇧C`) — the last answer beside the thread, with branch, pin and
   "build from this answer" actions plus a scratch pad.
 - **Context inspector** (`⌘⇧K`) — per-turn token estimates, pinned turns, and what each request
