@@ -110,7 +110,7 @@ export function TopBar() {
   );
 
   return (
-    <header className="relative z-10 flex h-[58px] shrink-0 items-center gap-2 border-b border-line bg-surface-1/90 px-3 backdrop-blur-xl sm:px-4">
+    <header className="relative z-10 flex h-[58px] shrink-0 items-center gap-2 border-b border-line bg-surface-1/90 px-3 sm:px-4">
       <button
         onClick={toggleSidebar}
         className="grid h-8 w-8 place-items-center rounded-lg text-mute transition hover:bg-overlay/5 hover:text-bone lg:hidden"

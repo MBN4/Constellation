@@ -1,3 +1,4 @@
+import { HelixKnot } from "./Aurora";
 import { BookOpen, Bug, Code2, Columns3, KeyRound } from "lucide-react";
 import { useApp } from "@/lib/store";
 
@@ -14,7 +15,7 @@ export function EmptyState() {
   const setModal = useApp(s => s.setModal);
   return (
     <section className="welcome">
-      <img src="/helix.svg" alt="" width="66" height="66" />
+      <HelixKnot />
       <h1>What’s on your <em>mind?</em></h1>
       <button onClick={() => setModal("models")}>
         Explore {models.filter(m => m.free).length} free models across {providers.length} providers

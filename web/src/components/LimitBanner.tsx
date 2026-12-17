@@ -21,7 +21,7 @@ export function LimitBanner() {
           transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
           className="mb-2.5 overflow-hidden"
         >
-          <div className="limit-stripes rounded-xl border border-amber/25 px-3 py-2.5 backdrop-blur">
+          <div className="limit-stripes rounded-xl border border-amber/25 px-3 py-2.5">
             <div className="flex items-start gap-2.5">
               <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-amber-400/25 bg-amber-400/10 text-amber-300">
                 <Clock3 size={13} />

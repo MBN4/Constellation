@@ -41,7 +41,7 @@ export function Toasts() {
               animate={{ opacity: 1, x: 0, scale: 1 }}
               exit={{ opacity: 0, x: 30, scale: 0.96 }}
               transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-              className="pointer-events-auto w-full overflow-hidden rounded-xl border p-3 shadow-[0_20px_60px_-24px_rgba(0,0,0,0.9)] backdrop-blur-xl"
+              className="pointer-events-auto w-full overflow-hidden rounded-xl border p-3 shadow-[0_20px_60px_-24px_rgba(0,0,0,0.9)]"
               style={{ borderColor: tone.ring, background: "#0e0f15", boxShadow: `inset 2px 0 0 ${tone.color}, 0 20px 60px -24px rgba(0,0,0,0.9)` }}
             >
               <div className="flex items-start gap-2.5">
