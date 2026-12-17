@@ -85,8 +85,8 @@ export function searchConversations(
   return results.slice(0, Math.min(MAX_CONVERSATIONS, Math.max(1, limit)));
 }
 
-/** Full-text search over every stored thread — local, no index, no token cost. */
-export function handleSearch(req: Request, res: Response): void {
+/** Full-text search over every stored thread — SQLite FTS5 with substring fallback. */
+export async function handleSearch(req: Request, res: Response): Promise<void> {
   const query = String(req.query.q ?? "").trim();
   const limit = Math.min(MAX_CONVERSATIONS, Math.max(1, Number(req.query.limit) || 20));
 
@@ -95,6 +95,20 @@ export function handleSearch(req: Request, res: Response): void {
     return;
   }
 
-  const results = searchConversations(store.listConversations(), query, limit);
+  const conversations = store.listConversations();
+  let results: ConversationHit[] | null = null;
+  try {
+    const { ftsCandidates } = await import("./fts.js");
+    const candidates = ftsCandidates(conversations, query);
+    if (candidates) {
+      const wanted = new Set(candidates);
+      results = searchConversations(conversations.filter((c) => wanted.has(c.id)), query, limit);
+    }
+  } catch {
+    /* SQLite unavailable or corrupt — fall back to substring search */
+  }
+  if (!results || results.length === 0) {
+    results = searchConversations(conversations, query, limit);
+  }
   res.json({ query, total: results.length, conversations: results });
 }

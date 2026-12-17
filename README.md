@@ -183,8 +183,10 @@ rails. A 429 is authoritative; the inferred daily clip is a safety margin.
 - **Auto-route** — pick the best model per message, or lock a thread to one model.
 - **Handoff banner** — tells you why a switch happened and where the thread went.
 - **Full-text search** — `Ctrl/⌘+K` searches every stored message and thread title with an excerpt
-  around the match, jumps to the hit and marks it. Snippets, saved builds and forged apps are
-  searched locally; Enter in the sidebar search seeds the palette.
+  around the match, jumps to the hit and marks it. A local **SQLite FTS5** index
+  (`data/search.db`, synced incrementally from the JSON store) narrows token and prefix queries,
+  with automatic substring fallback when SQLite or the index is unavailable. Snippets, saved builds
+  and forged apps are searched locally; Enter in the sidebar search seeds the palette.
 - **Council mode** — Playground can merge its finished columns into one answer. A judge model that
   isn't already in the panel and still has quota reads every candidate; with no key connected a
   local synthesis assembles consensus, differences and a verdict. Keep the result as the next turn.
