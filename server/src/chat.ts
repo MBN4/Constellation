@@ -607,7 +607,7 @@ async function streamDemo(opts: {
   const models = registry.models();
   const free = models.filter((m) => m.free);
   const providers = [...new Set(free.map((m) => PROVIDERS[m.provider].name))];
-  const text = `### Welcome to Constellation 🌌
+  const text = `### Welcome to Helix 🌌
 
 This is the **live UI in preview mode** — no provider keys are connected yet, so nothing is leaving your machine.
 
@@ -615,13 +615,13 @@ You're looking at a catalogue of **${models.length} models** across **${new Set(
 
 **Why this exists**
 - Every free model in one thread — switch mid-conversation and the next model inherits the *entire* transcript.
-- When a model hits its free limit, Constellation shows the exact reset countdown and recommends the strongest alternative that still has quota.
+- When a model hits its free limit, Helix shows the exact reset countdown and recommends the strongest alternative that still has quota.
 - Your keys are encrypted at rest (AES-256-GCM) and never leave this machine.
 
 **Light it up in 30 seconds**
 1. Open **Settings → Providers** (bottom-left).
 2. Paste an [OpenRouter](https://openrouter.ai/keys) key — one key unlocks free models from Meta, NVIDIA, Google, Z.ai, Liquid and more.
-3. Optional: add **Google AI Studio**, **Groq**, **Cerebras**, **SambaNova** or **NVIDIA NIM** keys for extra free quotas, or point Constellation at a local **Ollama**.
+3. Optional: add **Google AI Studio**, **Groq**, **Cerebras**, **SambaNova** or **NVIDIA NIM** keys for extra free quotas, or point Helix at a local **Ollama**.
 4. Send a message. If a model is busy, routing happens automatically.
 
 > Tip: press **⌘K** / **Ctrl+K** to jump between models and threads.

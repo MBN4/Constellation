@@ -534,7 +534,7 @@ function PreferencesTab() {
         <div className="mt-2 grid grid-cols-3 gap-1.5">
           {(
             [
-              { id: "dark", label: "Ink", swatch: "#08090c", dot: "#5b6cff" },
+              { id: "dark", label: "Ink", swatch: "#081416", dot: "#5b6cff" },
               { id: "light", label: "Bone", swatch: "#f1f0ea", dot: "#3d4ce0" },
               { id: "contrast", label: "Contrast", swatch: "#000000", dot: "#ffffff" },
             ] as const
@@ -936,7 +936,7 @@ function DataTab() {
 
   const exportThread = () => {
     if (!conversation) return;
-    const lines = [`# ${conversation.title}`, "", `_Exported from Constellation · ${new Date().toLocaleString()}_`, ""];
+    const lines = [`# ${conversation.title}`, "", `_Exported from Helix · ${new Date().toLocaleString()}_`, ""];
     if (conversation.brief) lines.push(`> **Continuity brief:** ${conversation.brief.replace(/\n/g, "\n> ")}`, "");
     for (const message of conversation.messages) {
       const label = message.role === "user" ? "You" : `Assistant${message.modelKey ? ` (${message.modelKey})` : ""}`;
@@ -959,7 +959,7 @@ function DataTab() {
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = `constellation-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      anchor.download = `helix-backup-${new Date().toISOString().slice(0, 10)}.json`;
       anchor.click();
       URL.revokeObjectURL(url);
       toast({
@@ -1037,7 +1037,7 @@ function DataTab() {
         <ul className="mt-1.5 space-y-1 text-[10px] leading-relaxed text-zinc-500">
           <li>• API keys are encrypted at rest with AES-256-GCM using a per-install machine key.</li>
           <li>• Conversations live in a local JSON store under <code className="text-zinc-400">./data</code>.</li>
-          <li>• Prompts go only to the provider currently generating — never to a Constellation server.</li>
+          <li>• Prompts go only to the provider currently generating — never to a Helix server.</li>
           <li>• No telemetry, no accounts, no cloud sync.</li>
         </ul>
       </div>
@@ -1045,7 +1045,7 @@ function DataTab() {
       <div className="rounded-xl border border-overlay/7 bg-overlay/[2%] p-3">
         <div className="text-[11.5px] font-medium text-zinc-200">Backup &amp; import</div>
         <p className="mt-0.5 text-[10px] leading-relaxed text-zinc-500">
-          Download every thread as a JSON backup (API keys are never included), or import a Constellation
+          Download every thread as a JSON backup (API keys are never included), or import a Helix
           backup, a bare array of threads, or Markdown transcripts with <code className="text-zinc-400">## You</code> /{" "}
           <code className="text-zinc-400">## Assistant</code> headings.
         </p>
@@ -1158,7 +1158,7 @@ function DataTab() {
           <Lock size={9} /> Local server
         </div>
         <p className="mt-1">
-          Constellation runs entirely on this machine. Back up the <code>./data</code> folder to keep your threads and
+          Helix runs entirely on this machine. Back up the <code>./data</code> folder to keep your threads and
           encrypted keys; delete it to reset everything. Free-tier quotas are estimates, refined by provider headers on
           every call.
         </p>

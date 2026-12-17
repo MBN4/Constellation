@@ -134,7 +134,7 @@ function ContextInspector() {
       return;
     }
     if (await copyText(conversation.brief)) {
-      toast({ title: "Brief copied", detail: "Paste it into any model to resume outside Constellation.", tone: "success" });
+      toast({ title: "Brief copied", detail: "Paste it into any model to resume outside Helix.", tone: "success" });
     }
   };
 
@@ -876,7 +876,7 @@ function SharePanel() {
         mod.toDataURL(result.url, {
           width: 220,
           margin: 1,
-          color: { dark: "#08090cff", light: "#f1f0eaff" },
+          color: { dark: "#081416ff", light: "#f1f0eaff" },
         }),
       )
       .then((url) => {

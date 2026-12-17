@@ -100,7 +100,7 @@ export function TopBar() {
   const sharedContext = (
     <button
       onClick={() => setSurface("chat")}
-      className="group hidden items-center gap-1.5 rounded-lg border border-line bg-surface-3 px-2 py-[5px] text-[10px] text-mute transition-colors hover:border-overlay/15 hover:text-bone-dim sm:flex"
+      className="group hidden items-center gap-1.5 rounded-lg border border-line bg-surface-3 px-2 py-[5px] text-[12px] text-mute transition-colors hover:border-overlay/15 hover:text-bone-dim sm:flex"
       title="Open the thread this workspace is reading"
     >
       <span className="h-1 w-1 rounded-full bg-mint" />
@@ -124,9 +124,9 @@ export function TopBar() {
         aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
         className="hidden h-8 w-8 place-items-center rounded-lg text-mute-2 transition hover:bg-overlay/5 hover:text-bone lg:grid"
       >
-        {sidebarCollapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
+        {sidebarCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
       </button>
-      <ThemeToggle />
+
 
       <div className="flex min-w-0 flex-1 flex-col justify-center">
         <div className="flex min-w-0 items-center gap-1.5">
@@ -148,14 +148,14 @@ export function TopBar() {
                     setEditing(false);
                   }
                 }}
-                className="min-w-0 max-w-[340px] rounded-md border border-overlay/15 bg-overlay/5 px-1.5 py-0.5 font-display text-[13px] font-medium text-bone outline-none"
+                className="min-w-0 max-w-[340px] rounded-md border border-overlay/15 bg-overlay/5 px-1.5 py-0.5 font-display text-[16px] font-medium text-bone outline-none"
                 autoFocus
               />
             ) : (
               <button
                 onClick={() => conversation && setEditing(true)}
                 className={cn(
-                  "max-w-[46vw] truncate font-display text-[13px] font-medium text-bone sm:max-w-[420px]",
+                  "max-w-[46vw] truncate font-display text-[16px] font-medium text-bone sm:max-w-[420px]",
                   conversation && "hover:text-white",
                 )}
                 title={conversation ? "Rename thread" : undefined}
@@ -164,7 +164,7 @@ export function TopBar() {
               </button>
             )
           ) : (
-            <span className="truncate font-display text-[13px] font-medium text-bone">
+            <span className="truncate font-display text-[16px] font-medium text-bone">
               {surface === "playground"
                 ? playground.running
                   ? "Comparing in flight"
@@ -185,7 +185,7 @@ export function TopBar() {
           ) : null}
         </div>
 
-        <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[10px] text-mute-2">
+        <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] text-mute-2">
           {surface !== "chat" ? (
             <>
               {conversation ? (
@@ -195,7 +195,7 @@ export function TopBar() {
                   <span className="shrink-0 text-mint/80">context inherited</span>
                 </>
               ) : (
-                <span>No thread yet — this workspace starts one on first run</span>
+                <span>New session</span>
               )}
             </>
           ) : streaming.active ? (
@@ -225,12 +225,13 @@ export function TopBar() {
       </div>
 
       <div className="ml-auto flex items-center gap-1">
+        <ThemeToggle />
         {surface !== "chat" ? sharedContext : null}
 
         {surface === "chat" && context ? (
           <button
             onClick={() => setModal("models")}
-            className="hidden items-center gap-1.5 rounded-lg border border-line bg-surface-3 px-2 py-[5px] text-[10px] text-mute transition hover:border-overlay/15 hover:text-bone-dim sm:flex"
+            className="hidden items-center gap-1.5 rounded-lg border border-line bg-surface-3 px-2 py-[5px] text-[12px] text-mute transition hover:border-overlay/15 hover:text-bone-dim sm:flex"
             title={`${Math.round(context.tokens).toLocaleString()} / ${formatTokens(context.limit)} tokens used`}
           >
             <ContextRing pct={pct} />
@@ -243,7 +244,7 @@ export function TopBar() {
         <button
           onClick={() => void setAutoRoute(!autoRoute)}
           className={cn(
-            "flex items-center gap-1.5 rounded-lg border px-2 py-[5px] text-[10px] font-medium transition",
+            "flex items-center gap-1.5 rounded-lg border px-2 py-[5px] text-[12px] font-medium transition",
             autoRoute
               ? "border-mint/25 bg-mint/[0.08] text-mint"
               : "border-line bg-surface-3 text-mute hover:text-bone-dim",
@@ -251,7 +252,7 @@ export function TopBar() {
           title="Auto-route on limits"
         >
           <Zap size={11} />
-          <span className="hidden sm:inline">auto-failover</span>
+          <span className="hidden sm:inline">Auto-route</span>
           <span className={cn("h-1.5 w-1.5 rounded-full", autoRoute ? "bg-mint" : "bg-zinc-600")} />
         </button>
 
@@ -260,7 +261,7 @@ export function TopBar() {
           className="hidden h-8 w-8 place-items-center rounded-lg text-mute transition hover:bg-overlay/5 hover:text-bone sm:grid"
           title="Command palette (⌘K)"
         >
-          <Command size={15} />
+          <Command size={18} />
         </button>
 
         <button
@@ -268,7 +269,7 @@ export function TopBar() {
           className="grid h-8 w-8 place-items-center rounded-lg text-mute transition hover:bg-overlay/5 hover:text-bone"
           title="Settings"
         >
-          <Settings2 size={15} />
+          <Settings2 size={18} />
         </button>
 
         {surface === "chat" ? (
@@ -277,7 +278,7 @@ export function TopBar() {
             className="hidden h-8 w-8 place-items-center rounded-lg text-mute transition hover:bg-overlay/5 hover:text-bone xl:grid"
             title="Toggle routing rail"
           >
-            {railOpen ? <PanelRightClose size={15} /> : <PanelRightOpen size={15} />}
+            {railOpen ? <PanelRightClose size={18} /> : <PanelRightOpen size={18} />}
           </button>
         ) : null}
       </div>

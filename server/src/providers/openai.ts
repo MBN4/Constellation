@@ -86,7 +86,7 @@ export const openAiCompatible: Adapter = {
     if (req.apiKey) headers.Authorization = `Bearer ${req.apiKey}`;
     if (req.provider === "openrouter") {
       headers["HTTP-Referer"] = "http://localhost:8787";
-      headers["X-Title"] = "Constellation";
+      headers["X-Title"] = "Helix";
     }
 
     const body: Record<string, unknown> = {

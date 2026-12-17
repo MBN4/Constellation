@@ -1,0 +1,80 @@
+/* Present before the React bundle arrives. */
+#helix-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  overflow: hidden;
+  color: #f8f7ff;
+  background: #090b1c;
+  font: 500 40px/1 "Geist Variable", system-ui, sans-serif;
+  letter-spacing: -.05em;
+  transition: opacity .52s, visibility .52s;
+}
+#helix-loader::before {
+  content: "";
+  position: absolute;
+  inset: -15%;
+  background: linear-gradient(#06082133,#090b26a8),url("/dusk.webp") center / cover;
+  filter: blur(18px);
+  animation: sunrise 1.7s cubic-bezier(.18,.8,.26,1) both;
+  z-index: -1;
+}
+#helix-loader[data-ready] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+#helix-loader[data-page] {
+  background: #11122591;
+  backdrop-filter: blur(18px);
+  pointer-events: none;
+  transition-duration: .32s;
+  font-size: 0;
+}
+#helix-loader[data-page]::before { display: none; }
+#helix-loader:not([data-ready]) { transition-duration: 0s; }
+#helix-loader small {
+  font: 500 11px/1.5 system-ui, sans-serif;
+  color: #dedaff;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  margin-top: 18px;
+}
+#helix-loader:not([data-ready]) small { animation: label-in .4s ease-out backwards; }
+.reactor {
+  position: relative;
+  width: 122px;
+  height: 122px;
+  margin-bottom: 22px;
+  filter: drop-shadow(0 0 22px #b6a4ffaa);
+  transition: transform .55s cubic-bezier(.22,.8,.25,1);
+}
+.reactor svg { width: 100%; height: 100%; overflow: visible; }
+.reactor ellipse {
+  stroke-dasharray: 100;
+  transform-origin: center;
+  animation: weave 2.6s cubic-bezier(.47,0,.18,1) infinite both;
+}
+.reactor ellipse:last-child { animation-delay: .1s; animation-direction: alternate; }
+#helix-loader[data-page] .reactor { width: 60px; height: 60px; margin-bottom: 0; }
+#helix-loader[data-page] ellipse { animation: spin-in .62s cubic-bezier(.22,.8,.25,1) both; }
+#helix-loader[data-ready] .reactor { transform: translateY(-12px) scale(1.2); }
+#helix-loader[data-ready] ellipse { animation: none; }
+@keyframes sunrise { from { opacity: 0; transform: scale(1.2) translateY(15%); } }
+@keyframes label-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes spin-in { from { transform: rotate(-90deg) scale(.6); opacity: 0; } }
+@keyframes weave {
+  0% { stroke-dashoffset: 100; transform: rotate(-90deg) scale(.55); }
+  42%, 67% { stroke-dashoffset: 0; transform: rotate(0) scale(1); }
+  100% { stroke-dashoffset: -100; transform: rotate(90deg) scale(.55); }
+}
+@media(prefers-reduced-motion:reduce) {
+  #helix-loader, #helix-loader *, #helix-loader::before { animation: none !important; transition: none !important; }
+}
+#helix-loader[data-quiet], #helix-loader[data-quiet] * {
+  animation: none !important;
+  transition: none !important;
+}

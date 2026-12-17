@@ -19,7 +19,7 @@ const MAX_REFERENCE = 2_000;
 const MAX_EXTRA = 4_000;
 const FETCH_LIMIT = 1_600_000;
 
-const FORGE_SYSTEM = `You are Forge, the reverse-engineering studio inside Constellation.
+const FORGE_SYSTEM = `You are Forge, the reverse-engineering studio inside Helix.
 
 You are given a reference (a product page, a description, or notes about an app) and asked to build an original app that reproduces its workflow and improves it.
 
@@ -179,7 +179,7 @@ export async function readReference(input: string): Promise<ReferenceBrief> {
       redirect: "follow",
       signal: controller.signal,
       headers: {
-        "User-Agent": "ConstellationForge/1.0 (local reference reader)",
+        "User-Agent": "HelixForge/1.0 (local reference reader)",
         Accept: "text/html,application/xhtml+xml",
       },
     });

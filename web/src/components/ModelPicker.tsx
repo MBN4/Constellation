@@ -154,7 +154,7 @@ export function ModelPicker() {
               <Logo size={36} />
               <div className="min-w-0 flex-1">
                 <div className="font-display text-[15px] font-semibold tracking-[-0.01em] text-zinc-100">
-                  Model constellation
+                  Model catalog
                 </div>
                 <div className="text-[10.5px] text-zinc-500">
                   {models.length} models · {models.filter((m) => m.free).length} free ·{" "}

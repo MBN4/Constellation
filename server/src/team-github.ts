@@ -204,9 +204,9 @@ export async function handleGithubCommit(req: Request, res: Response): Promise<v
   const commit = await git(
     [
       "-c",
-      "user.name=Constellation Agents",
+      "user.name=Helix Agents",
       "-c",
-      "user.email=agents@constellation.local",
+      "user.email=agents@helix.local",
       "commit",
       "-m",
       message,

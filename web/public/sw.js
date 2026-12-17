@@ -1,7 +1,7 @@
-/* Constellation service worker — app shell install + offline fallback.
+/* Helix service worker — app shell install + offline fallback.
    Hashed build assets are immutable, so they can be cached forever within a
    cache version. API traffic is never cached: answers must be live. */
-const VERSION = "constellation-v1";
+const VERSION = "helix-v1";
 const SHELL = `${VERSION}-shell`;
 const ASSETS = `${VERSION}-assets`;
 const PRECACHE = [

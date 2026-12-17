@@ -1,4 +1,4 @@
-# Constellation — one thread, every model
+# Helix — one thread, every model
 
 [![CI](https://github.com/MBN4/Constellation/actions/workflows/ci.yml/badge.svg)](https://github.com/MBN4/Constellation/actions/workflows/ci.yml)
 
@@ -23,9 +23,9 @@ npm run dev          # → http://localhost:8787
 
 | Chat | Playground |
 | --- | --- |
-| ![Chat with the unified composer and model rail](docs/screenshots/chat.jpg) | ![Playground comparing three models with Council synthesis](docs/screenshots/playground.jpg) |
+| ![Chat with the unified composer and model rail](docs/screenshots/chat.jpg) | ![Playground comparison workspace](docs/screenshots/playground.jpg) |
 | **App Builder** | **Forge** |
-| ![App Builder with brief, preview and source editing](docs/screenshots/builder.jpg) | ![Forge with a forged app and refine bar](docs/screenshots/forge.jpg) |
+| ![App Builder with brief, preview and source editing](docs/screenshots/builder.jpg) | ![Forge workspace](docs/screenshots/forge.jpg) |
 | **Agent team** | |
 | ![Agent team with roster, workspace tools and ops panels](docs/screenshots/team.jpg) | |
 
@@ -34,7 +34,7 @@ npm run dev          # → http://localhost:8787
 ## Why it exists
 
 Free AI access is fragmented: a dozen providers, each with a different free tier, a different
-limit window, and a different reset clock. Constellation treats them as one pool.
+limit window, and a different reset clock. Helix treats them as one pool.
 
 - **One thread.** The transcript is stored provider-agnostically on the server. Switching from
   Gemini to Groq to Llama keeps every earlier turn, including images and tool output.
@@ -58,8 +58,8 @@ Requirements: **Node.js 22+** recommended (or 20.3+; local FTS5 search uses the 
 `node:sqlite` module, with automatic substring fallback on older runtimes) and npm.
 
 ```bash
-git clone <this repo> constellation
-cd constellation
+git clone <this repo> helix
+cd helix
 npm install
 npm run dev
 ```
@@ -191,7 +191,7 @@ rails. A 429 is authoritative; the inferred daily clip is a safety margin.
   once, divergent turns interleaved by time; originals untouched). **Build diffs** (`⌘⇧D`) show
   line-level changes between build versions.
 - **Library backup & import** — Settings → Data & privacy downloads every thread as JSON (without
-  API keys) and imports a Constellation backup, a bare array of conversations, or Markdown transcripts
+  API keys) and imports a Helix backup, a bare array of conversations, or Markdown transcripts
   with `## You` / `## Assistant` headings. Imported threads get fresh IDs and keep their messages,
   timestamps and model where it still exists.
 - **Sharing and export** (`⌘⇧E`) — a read-only share dialog with an expiry (1 hour, 1 day, 7 days

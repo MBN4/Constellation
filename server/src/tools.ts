@@ -149,7 +149,7 @@ async function webFetch(url: string, signal?: AbortSignal): Promise<string> {
     if (!/^https?:$/.test(current.protocol)) throw new Error("Only http(s) URLs are allowed");
     if (blockedHost(current.hostname)) throw new Error("Blocked host for safety");
     const res = await fetch(current.toString(), {
-      headers: { "User-Agent": "ConstellationAI/1.0 (+local workspace)", Accept: "text/html,text/plain,application/json" },
+      headers: { "User-Agent": "HelixAI/1.0 (+local workspace)", Accept: "text/html,text/plain,application/json" },
       signal: combined,
       redirect: "manual",
     });

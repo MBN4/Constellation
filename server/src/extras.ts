@@ -53,7 +53,7 @@ export function exportBuild(name: string, html: string, brief?: string): { dir: 
     "",
     brief ? `> ${brief}` : "",
     "",
-    "Single-file app exported from Constellation. Open `index.html` in a browser,",
+    "Single-file app exported from Helix. Open `index.html` in a browser,",
     "or serve the folder with `npx serve .`.",
     "",
     "No build step, no dependencies, no telemetry.",
@@ -87,7 +87,7 @@ function sharePage(convo: Conversation, expiresAt: number | null): string {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>${escapeHtml(convo.title)} · Constellation</title>
+<title>${escapeHtml(convo.title)} · Helix</title>
 <style>
   :root { color-scheme: light; }
   * { box-sizing: border-box; }
@@ -104,13 +104,13 @@ function sharePage(convo: Conversation, expiresAt: number | null): string {
   footer { margin-top: 48px; border-top: 1px solid #e3e0d6; padding-top: 16px; font-size: 12px; color: #8d8e99; }
 </style></head>
 <body><main>
-  <div class="eyebrow">Constellation · shared thread</div>
+  <div class="eyebrow">Helix · shared thread</div>
   <h1>${escapeHtml(convo.title)}</h1>
   <div class="meta">${convo.messages.length} messages · read-only snapshot · ${new Date().toLocaleString()}${
     expiresAt ? ` · link expires ${new Date(expiresAt).toLocaleString()}` : ""
   }</div>
   ${turns}
-  <footer>Exported from Constellation — one thread, every model. Runs locally.</footer>
+  <footer>Exported from Helix — one thread, every model. Runs locally.</footer>
 </main></body></html>`;
 }
 

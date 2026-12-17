@@ -1,5 +1,5 @@
 {
-  "name": "constellation",
+  "name": "helix",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -16,6 +16,8 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/space-grotesk": "^5.3.1",
     "ccxt": "^4.5.97",
     "express": "^5.1.0",
     "framer-motion": "^12.23.12",

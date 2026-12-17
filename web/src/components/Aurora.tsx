@@ -1,30 +1,20 @@
-const STARS = [
-  { top: "22%", left: "12%", delay: "0s" },
-  { top: "64%", left: "7%", delay: "-2.4s" },
-  { top: "12%", left: "78%", delay: "-1.1s" },
-  { top: "48%", left: "92%", delay: "-3.6s" },
-  { top: "78%", left: "68%", delay: "-4.7s" },
-  { top: "34%", left: "38%", delay: "-5.3s" },
-];
+import { useApp } from "@/lib/store";
 
 export function Aurora() {
+  const chat = useApp(s => s.surface === "chat");
   return (
-    <div className="aurora" aria-hidden>
-      <div className="aurora-orbits">
-        <span className="aurora-ring r1" />
-        <span className="aurora-ring r2" />
-        <span className="aurora-ring r3" />
-        <span className="aurora-ring r4" />
+    <div className="aurora" data-chat={chat} aria-hidden>
+      <div className="night-sky" />
+      <div className="starlight">
+        {Array.from({ length: 32 }, (_, i) => (
+          <i key={i} style={{
+            left: (i * 37.73 % 100) + "%",
+            top: (i * i * 17.2 % 58) + "%",
+            animationDelay: -i * 1.43 + "s",
+            animationDuration: 3 + i % 5 + "s",
+          }} />
+        ))}
       </div>
-      <span className="aurora-glow a" />
-      <span className="aurora-glow b" />
-      {STARS.map((star) => (
-        <span
-          key={`${star.top}-${star.left}`}
-          className="aurora-dot"
-          style={{ top: star.top, left: star.left, animationDelay: star.delay }}
-        />
-      ))}
     </div>
   );
 }
