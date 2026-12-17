@@ -6,7 +6,8 @@ A local-first workspace that puts every free AI model in one place, keeps **one 
 conversation** as you switch between them, and — when a model hits its rate limit or context
 window — shows the exact reset time and hands the thread to the best model that still has quota.
 
-Everything runs on your machine. One command, one port, no database, no account.
+Everything runs on your machine. One command, one port, no external database, no account (thread
+search uses a local SQLite FTS5 index that rebuilds itself from `./data/state.json`).
 
 ```bash
 npm install
@@ -15,6 +16,18 @@ npm run dev          # → http://localhost:8787
 
 > **Preview mode:** with no API keys the app still runs and streams a setup guide, so the whole
 > interface is usable before you connect anything. Add a key to start talking to real models.
+
+---
+
+## Screenshots
+
+| Chat | Playground |
+| --- | --- |
+| ![Chat with the unified composer and model rail](docs/screenshots/chat.jpg) | ![Playground comparing three models with Council synthesis](docs/screenshots/playground.jpg) |
+| **App Builder** | **Forge** |
+| ![App Builder with brief, preview and source editing](docs/screenshots/builder.jpg) | ![Forge with a forged app and refine bar](docs/screenshots/forge.jpg) |
+| **Agent team** | |
+| ![Agent team with roster, workspace tools and ops panels](docs/screenshots/team.jpg) | |
 
 ---
 
@@ -41,7 +54,8 @@ limit window, and a different reset clock. Constellation treats them as one pool
 
 ## Quick start
 
-Requirements: **Node.js 20.3+** (or 22 LTS) and npm.
+Requirements: **Node.js 22+** recommended (or 20.3+; local FTS5 search uses the built-in
+`node:sqlite` module, with automatic substring fallback on older runtimes) and npm.
 
 ```bash
 git clone <this repo> constellation
@@ -234,9 +248,18 @@ server/src/
   builder.ts      single-file HTML app generation, streamed and sanitised
   forge.ts        reference reader (SSRF-guarded) + original app generation with MBN watermark
   team.ts         workspace-scoped agent loop: tools, permissions, step events, audit log
-  extras.ts       fork, build export, read-only share links
-  security.ts     optional passcode gate, session cookies, API rate limiting
+  extras.ts       fork, build export, read-only share links with expiry metadata
+  search.ts       thread/message matching + FTS5-backed search endpoint
   fts.ts          SQLite FTS5 index synced from the JSON store
+  security.ts     optional passcode gate, session cookies, API rate limiting
+  ollama.ts       local model manager (list, pull, delete)
+  council.ts      multi-model synthesis with judge selection
+  observability.ts provider health and activity ledger endpoint
+  thread-edits.ts rewind for edit-rerun and thread merging
+  share.ts        share creation/revocation and TTL validation
+  data-transfer.ts library backup export and import (JSON/Markdown)
+  team-ops.ts     workspace snapshots, rollback and audit log reader
+  team-github.ts  git status/branch/commit/push integration for the team workspace
   sse.ts          shared SSE framing, abort detection, typing emitter
   registry.ts     discovery, seeds, model scoring, default selection
   router.ts       recommendations and best-available selection
@@ -273,6 +296,13 @@ unreadable** — remove keys in the UI first if you plan to do that.
 - `PUT|DELETE /api/keys/:provider`, `POST /api/keys/:provider/test`
 - `GET /api/status/:modelKey`
 - `POST /api/chat` → `text/event-stream`
+- `POST /api/playground`, `POST /api/build`, `POST /api/forge`, `POST /api/council` → SSE
+- `GET /api/search?q=…`, `GET /api/ledger`, `GET /api/data/export`, `POST /api/data/import`
+- `GET|POST /api/ollama/models|pull|delete`, `POST /api/share`, `DELETE /api/share/:token`
+- `POST /api/conversations/:id/{rewind,merge,fork,share}`
+- `GET|POST|DELETE /api/team/{run,workspace,snapshots,audit,github}`
+- `GET /api/security/status`, `POST /api/security/{setup,unlock,lock,disable}`, `PATCH /api/security/config`
+- `GET /share/:token` — read-only HTML snapshot with optional expiry
 - `POST /api/playground` → `text/event-stream` (`open`, `delta`, `column-done`, `column-limited`, `end`)
 - `POST /api/build` → `text/event-stream` (`meta`, `delta`, `done` with `html` + `incomplete` flag)
 
@@ -330,7 +360,8 @@ npm run build      # production bundle
 ```
 
 CI (`.github/workflows/ci.yml`) runs the test suite and production build on Node 22 for every push
-and pull request to `main`.
+and pull request to `main`. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, conventions and the
+review checklist.
 
 By default the server binds to `127.0.0.1` so keys and threads are not exposed to your LAN. Set
 `HOST=0.0.0.0` only on a trusted network, and turn on the optional **passcode lock** (Settings →
