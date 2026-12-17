@@ -20,6 +20,15 @@ const { handleRewind, handleMergeThreads } = await import("./thread-edits.js");
 const { handleCreateShare, handleRevokeShare } = await import("./share.js");
 const { handleExportData, handleImportData } = await import("./data-transfer.js");
 const {
+  securityGate,
+  handleSecurityStatus,
+  handleSecuritySetup,
+  handleSecurityUnlock,
+  handleSecurityLock,
+  handleSecurityDisable,
+  handleSecurityConfig,
+} = await import("./security.js");
+const {
   handleListSnapshots,
   handleCreateSnapshot,
   handleRestoreSnapshot,
@@ -39,6 +48,14 @@ api.post("/team/snapshots", handleCreateSnapshot);
 api.post("/team/snapshots/:id/restore", handleRestoreSnapshot);
 api.delete("/team/snapshots/:id", handleDeleteSnapshot);
 api.get("/team/audit", handleAuditLog);
+
+// Passcode lock and API rate limiting.
+api.get("/security/status", handleSecurityStatus);
+api.post("/security/setup", handleSecuritySetup);
+api.post("/security/unlock", handleSecurityUnlock);
+api.post("/security/lock", handleSecurityLock);
+api.post("/security/disable", handleSecurityDisable);
+api.patch("/security/config", handleSecurityConfig);
 
 // Provider health, usage and recent activity ledger.
 api.get("/ledger", handleLedger);
@@ -69,7 +86,7 @@ api.post("/ollama/delete", handleOllamaDelete);
 const app = express();
 app.disable("x-powered-by");
 app.use(express.json({ limit: "30mb" }));
-app.use("/api", api);
+app.use("/api", securityGate, api);
 
 // Read-only thread snapshots created with "Copy share link".
 app.get("/share/:token", async (req: Request, res: Response) => {

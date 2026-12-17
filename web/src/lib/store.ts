@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { api, streamChat, streamSse } from "./api";
+import { api, ApiError, streamChat, streamSse } from "./api";
 import type { PreviewTheme } from "./preview";
 import type {
   BuildEvent,
@@ -185,6 +185,9 @@ interface AppStore {
   paletteSeed: string;
   notifyOnDone: boolean;
   serverDown: boolean;
+  locked: boolean;
+  securityEnabled: boolean;
+  rateLimitPerMinute: number;
   context: ContextUsage | null;
   recommendations: Recommendation[];
   limits: LimitEntry[];
@@ -221,6 +224,9 @@ interface AppStore {
   setPaletteSeed: (seed: string) => void;
   setNotifyOnDone: (value: boolean) => void;
   setServerDown: (value: boolean) => void;
+  unlockApp: (passcode: string) => Promise<{ ok: boolean; error?: string }>;
+  lockApp: () => Promise<void>;
+  refreshSecurity: () => Promise<void>;
   newChat: () => void;
   deleteConversation: (id: string) => Promise<void>;
   renameConversation: (title: string) => Promise<void>;
@@ -647,6 +653,9 @@ export const useApp = create<AppStore>((set, get) => ({
   paletteSeed: "",
   notifyOnDone: initialNotify,
   serverDown: false,
+  locked: false,
+  securityEnabled: false,
+  rateLimitPerMinute: 600,
   context: null,
   recommendations: [],
   limits: [],
@@ -739,8 +748,13 @@ export const useApp = create<AppStore>((set, get) => ({
       const first = data.conversations[0];
       if (first) await get().loadConversation(first.id);
       get().initColumns();
-      set({ booted: true });
+      set({ booted: true, locked: false, fatal: null });
+      void get().refreshSecurity();
     } catch (error) {
+      if (error instanceof ApiError && error.status === 401 && error.code === "LOCKED") {
+        set({ booted: true, fatal: null, locked: true });
+        return;
+      }
       set({ booted: true, fatal: (error as Error).message });
     }
   },
@@ -789,6 +803,42 @@ export const useApp = create<AppStore>((set, get) => ({
   },
 
   setServerDown: (value) => set({ serverDown: value }),
+
+  refreshSecurity: async () => {
+    try {
+      const status = await api.securityStatus();
+      set({
+        securityEnabled: status.enabled,
+        rateLimitPerMinute: status.rateLimitPerMinute,
+        locked: status.enabled && !status.unlocked,
+      });
+    } catch {
+      /* ignore when server unavailable */
+    }
+  },
+
+  unlockApp: async (passcode) => {
+    try {
+      await api.securityUnlock(passcode);
+      set({ locked: false, booted: false });
+      await get().bootstrap();
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: (error as Error).message };
+    }
+  },
+
+  lockApp: async () => {
+    try {
+      await api.securityLock();
+    } catch {
+      /* locking locally still hides the UI */
+    }
+    get().stop();
+    get().stopPlayground();
+    get().stopBuild();
+    set({ locked: true, securityEnabled: true, modal: null });
+  },
 
   loadConversation: async (id) => {
     if (get().streaming.active) get().stop();

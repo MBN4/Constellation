@@ -17,6 +17,18 @@ import type {
   TeamAuditEntry,
 } from "./types";
 
+export class ApiError extends Error {
+  status: number;
+  code?: string;
+
+  constructor(message: string, status: number, code?: string) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+  }
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
     ...init,
@@ -24,15 +36,24 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   });
   if (!res.ok) {
     let message = `HTTP ${res.status}`;
+    let code: string | undefined;
     try {
-      const body = (await res.json()) as { error?: string };
+      const body = (await res.json()) as { error?: string; code?: string };
       if (body.error) message = body.error;
+      if (body.code) code = body.code;
     } catch {
       /* ignore */
     }
-    throw new Error(message);
+    throw new ApiError(message, res.status, code);
   }
   return (await res.json()) as T;
+}
+
+export interface SecurityStatus {
+  enabled: boolean;
+  unlocked: boolean;
+  rateLimitPerMinute: number;
+  sessionHours: number;
 }
 
 export interface Bootstrap {
@@ -46,6 +67,28 @@ export interface Bootstrap {
 }
 
 export const api = {
+  securityStatus: () => request<SecurityStatus>("/security/status"),
+  securitySetup: (passcode: string, current?: string) =>
+    request<{ enabled: boolean; unlocked: boolean; rateLimitPerMinute: number }>("/security/setup", {
+      method: "POST",
+      body: JSON.stringify({ passcode, current }),
+    }),
+  securityUnlock: (passcode: string) =>
+    request<{ unlocked: boolean; enabled: boolean }>("/security/unlock", {
+      method: "POST",
+      body: JSON.stringify({ passcode }),
+    }),
+  securityLock: () => request<{ locked: boolean }>("/security/lock", { method: "POST" }),
+  securityDisable: (passcode?: string) =>
+    request<{ enabled: boolean; unlocked: boolean }>("/security/disable", {
+      method: "POST",
+      body: JSON.stringify({ passcode }),
+    }),
+  securityConfig: (rateLimitPerMinute: number) =>
+    request<{ enabled: boolean; rateLimitPerMinute: number }>("/security/config", {
+      method: "PATCH",
+      body: JSON.stringify({ rateLimitPerMinute }),
+    }),
   bootstrap: () => request<Bootstrap>("/bootstrap"),
   models: () => request<{ models: ModelInfo[]; limits: LimitEntry[]; now: number }>("/models"),
   refreshModels: (provider?: string) =>

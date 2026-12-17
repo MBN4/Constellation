@@ -1,6 +1,6 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { AlertTriangle, RefreshCw, WifiOff } from "lucide-react";
+import { AlertTriangle, ArrowRight, LockKeyhole, RefreshCw, WifiOff } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { api } from "@/lib/api";
 import { cn, isTypingTarget } from "@/lib/utils";
@@ -38,11 +38,101 @@ function SurfaceFallback() {
   );
 }
 
+function LockScreen() {
+  const unlockApp = useApp((s) => s.unlockApp);
+  const [passcode, setPasscode] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async () => {
+    if (!passcode || busy) return;
+    setBusy(true);
+    setError(null);
+    const result = await unlockApp(passcode);
+    setBusy(false);
+    if (!result.ok) {
+      setError(result.error ?? "Could not unlock");
+      setPasscode("");
+    }
+  };
+
+  return (
+    <div className="relative grid h-screen place-items-center overflow-hidden bg-surface-0 p-6">
+      <Aurora />
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        className="glass relative z-10 w-full max-w-sm rounded-2xl p-6"
+      >
+        <div className="flex items-center gap-3">
+          <Logo size={30} />
+          <div>
+            <h1 className="font-display text-[15px] font-semibold tracking-[-0.01em] text-zinc-100">
+              Constellation is locked
+            </h1>
+            <p className="mt-0.5 text-[10.5px] text-zinc-500">
+              Enter the local passcode to open your threads and keys.
+            </p>
+          </div>
+        </div>
+        <div className="mt-5">
+          <label className="mb-1 block text-[9.5px] font-semibold uppercase tracking-[0.16em] text-zinc-500">
+            Passcode
+          </label>
+          <div className="relative">
+            <LockKeyhole size={13} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-600" />
+            <input
+              type="password"
+              autoFocus
+              value={passcode}
+              onChange={(event) => {
+                setPasscode(event.target.value);
+                if (error) setError(null);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  void submit();
+                }
+              }}
+              maxLength={128}
+              autoComplete="current-password"
+              placeholder="Passcode"
+              aria-label="Passcode"
+              className="h-10 w-full rounded-xl border border-line bg-surface-2 pl-9 pr-3 text-[12.5px] text-bone outline-none transition placeholder:text-mute-2/60 focus:border-brand/50"
+            />
+          </div>
+          {error ? (
+            <div className="mt-2 flex items-start gap-2 rounded-lg border border-rose/25 bg-rose/[0.07] px-2.5 py-2 text-[10.5px] leading-relaxed text-rose">
+              <AlertTriangle size={12} className="mt-0.5 shrink-0" />
+              <span>{error}</span>
+            </div>
+          ) : null}
+          <button
+            onClick={() => void submit()}
+            disabled={!passcode || busy}
+            className="mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-bone text-[12px] font-semibold text-on-bone transition hover:bg-paper active:scale-[0.99] disabled:opacity-40"
+          >
+            {busy ? <RefreshCw size={12} className="animate-spin" /> : <ArrowRight size={12} />}
+            {busy ? "Unlocking…" : "Unlock workspace"}
+          </button>
+          <p className="mt-3 text-center text-[9.5px] leading-relaxed text-mute-2/70">
+            Sessions last 12 hours. Lost the passcode? Stop the server and remove{" "}
+            <code className="text-mute">data/security.json</code>.
+          </p>
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
 let bootedOnce = false;
 
 export default function App() {
   const booted = useApp((s) => s.booted);
   const fatal = useApp((s) => s.fatal);
+  const locked = useApp((s) => s.locked);
   const settings = useApp((s) => s.settings);
   const activeLimit = useApp((s) => s.activeLimit);
   const streaming = useApp((s) => s.streaming);
@@ -279,6 +369,8 @@ export default function App() {
       </div>
     );
   }
+
+  if (locked) return <LockScreen />;
 
   if (fatal) {
     return (

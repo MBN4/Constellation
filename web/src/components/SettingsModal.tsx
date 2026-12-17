@@ -32,7 +32,7 @@ import { cn } from "@/lib/utils";
 import { ProviderMark } from "./ProviderMark";
 import { Logo } from "./Logo";
 
-type Tab = "providers" | "preferences" | "health" | "data";
+type Tab = "providers" | "preferences" | "health" | "data" | "security";
 
 export function SettingsModal() {
   const open = useApp((s) => s.modal === "settings");
@@ -71,6 +71,7 @@ export function SettingsModal() {
                   { id: "providers", label: "Providers", icon: KeyRound },
                   { id: "preferences", label: "Preferences", icon: Settings2 },
                   { id: "health", label: "Health & activity", icon: Activity },
+                  { id: "security", label: "Security", icon: Lock },
                   { id: "data", label: "Data & privacy", icon: ShieldCheck },
                 ] as Array<{ id: Tab; label: string; icon: typeof KeyRound }>
               ).map((item) => (
@@ -106,7 +107,9 @@ export function SettingsModal() {
                       ? "Preferences"
                       : tab === "health"
                         ? "Health & activity"
-                        : "Data & privacy"}
+                        : tab === "security"
+                          ? "Security"
+                          : "Data & privacy"}
                 </span>
                 <span className="text-[10px] text-zinc-600">
                   {tab === "providers"
@@ -115,7 +118,9 @@ export function SettingsModal() {
                       ? "routing & interface"
                       : tab === "health"
                         ? "provider calls, local only"
-                        : "local-first by design"}
+                        : tab === "security"
+                          ? "passcode lock & rate limits"
+                          : "local-first by design"}
                 </span>
                 <div className="ml-auto flex items-center gap-1 sm:hidden">
                   <button
@@ -126,8 +131,10 @@ export function SettingsModal() {
                           : tab === "preferences"
                             ? "health"
                             : tab === "health"
-                              ? "data"
-                              : "providers",
+                              ? "security"
+                              : tab === "security"
+                                ? "data"
+                                : "providers",
                       )
                     }
                     className="rounded-md border border-overlay/10 px-2 py-1 text-[10px] text-zinc-400"
@@ -148,6 +155,7 @@ export function SettingsModal() {
                 {tab === "providers" ? <ProvidersTab /> : null}
                 {tab === "preferences" ? <PreferencesTab /> : null}
                 {tab === "health" ? <HealthTab /> : null}
+                {tab === "security" ? <SecurityTab /> : null}
                 {tab === "data" ? <DataTab /> : null}
               </div>
             </div>
@@ -682,6 +690,227 @@ function PreferencesTab() {
           open threads. Every subsequent model receives it, so switching never loses the plot.
         </span>
       </div>
+    </div>
+  );
+}
+
+function SecurityTab() {
+  const securityEnabled = useApp((s) => s.securityEnabled);
+  const rateLimitPerMinute = useApp((s) => s.rateLimitPerMinute);
+  const refreshSecurity = useApp((s) => s.refreshSecurity);
+  const lockApp = useApp((s) => s.lockApp);
+  const toast = useApp((s) => s.toast);
+  const [passcode, setPasscode] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [current, setCurrent] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [rate, setRate] = useState(String(rateLimitPerMinute || 600));
+
+  useEffect(() => {
+    void refreshSecurity();
+  }, [refreshSecurity]);
+
+  useEffect(() => {
+    setRate(String(rateLimitPerMinute || 600));
+  }, [rateLimitPerMinute]);
+
+  const enable = async () => {
+    if (passcode.length < 4) {
+      toast({ title: "Passcode too short", detail: "Use at least 4 characters.", tone: "warn" });
+      return;
+    }
+    if (passcode !== confirm) {
+      toast({ title: "Passcodes do not match", tone: "warn" });
+      return;
+    }
+    setBusy("setup");
+    try {
+      await api.securitySetup(passcode, current || undefined);
+      setPasscode("");
+      setConfirm("");
+      setCurrent("");
+      await refreshSecurity();
+      toast({
+        title: securityEnabled ? "Passcode changed" : "Passcode lock enabled",
+        detail: "Other sessions were signed out. Your current browser stays unlocked for 12 hours.",
+        tone: "success",
+      });
+    } catch (error) {
+      toast({ title: "Could not update passcode", detail: (error as Error).message, tone: "error" });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const disable = async () => {
+    setBusy("disable");
+    try {
+      await api.securityDisable(current || undefined);
+      setCurrent("");
+      await refreshSecurity();
+      toast({ title: "Passcode lock disabled", detail: "The API is open again on this machine.", tone: "success" });
+    } catch (error) {
+      toast({ title: "Could not disable lock", detail: (error as Error).message, tone: "error" });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const saveRate = async () => {
+    const parsed = Number(rate);
+    if (!Number.isFinite(parsed) || parsed < 0) {
+      toast({ title: "Enter a valid rate limit", detail: "Use 0 to disable or a number of requests per minute.", tone: "warn" });
+      return;
+    }
+    setBusy("rate");
+    try {
+      const result = await api.securityConfig(parsed);
+      await refreshSecurity();
+      toast({
+        title: "Rate limit saved",
+        detail: result.rateLimitPerMinute
+          ? `${result.rateLimitPerMinute} requests per minute per client`
+          : "Local API rate limiting is off",
+        tone: "success",
+      });
+    } catch (error) {
+      toast({ title: "Could not save rate limit", detail: (error as Error).message, tone: "error" });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div
+        className={cn(
+          "rounded-xl border px-3 py-2.5 text-[10.5px] leading-relaxed",
+          securityEnabled
+            ? "border-mint/20 bg-mint/[0.06] text-mint/80"
+            : "border-line bg-overlay/[2%] text-zinc-500",
+        )}
+      >
+        {securityEnabled
+          ? "Passcode lock is on. Every API route except health and unlock requires a signed session cookie."
+          : "Passcode lock is off. Enable one to require a passcode before the app can reach threads, keys or settings."}
+      </div>
+
+      <section className="rounded-xl border border-overlay/7 bg-overlay/[2%] p-3">
+        <div className="flex items-center gap-2">
+          <span className="grid h-7 w-7 place-items-center rounded-lg border border-overlay/7 bg-overlay/[3%] text-cyan-300/80">
+            <Lock size={12} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="text-[11.5px] font-medium text-zinc-200">
+              {securityEnabled ? "Change or disable passcode" : "Set a passcode"}
+            </div>
+            <p className="mt-0.5 text-[10px] leading-relaxed text-zinc-500">
+              Stored as a salted scrypt hash in <code className="text-zinc-400">data/security.json</code>; never sent
+              anywhere. Five wrong attempts pause sign-in for five minutes.
+            </p>
+          </div>
+          {securityEnabled ? (
+            <button
+              onClick={() => void lockApp()}
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-bone px-2.5 py-1.5 text-[10.5px] font-medium text-on-bone transition hover:bg-paper"
+            >
+              <Lock size={10} /> Lock now
+            </button>
+          ) : null}
+        </div>
+
+        <div className="mt-3 grid gap-1.5 sm:grid-cols-2">
+          {securityEnabled ? (
+            <input
+              type="password"
+              value={current}
+              onChange={(event) => setCurrent(event.target.value)}
+              placeholder="Current passcode"
+              autoComplete="current-password"
+              className="h-8 rounded-lg border border-line bg-surface-2 px-2 text-[10.5px] text-bone outline-none placeholder:text-mute-2/60 focus:border-brand/40"
+            />
+          ) : null}
+          <input
+            type="password"
+            value={passcode}
+            onChange={(event) => setPasscode(event.target.value)}
+            placeholder={securityEnabled ? "New passcode (4+ chars)" : "Passcode (4+ chars)"}
+            autoComplete="new-password"
+            maxLength={128}
+            className="h-8 rounded-lg border border-line bg-surface-2 px-2 text-[10.5px] text-bone outline-none placeholder:text-mute-2/60 focus:border-brand/40"
+          />
+          <input
+            type="password"
+            value={confirm}
+            onChange={(event) => setConfirm(event.target.value)}
+            placeholder="Confirm passcode"
+            autoComplete="new-password"
+            maxLength={128}
+            className="h-8 rounded-lg border border-line bg-surface-2 px-2 text-[10.5px] text-bone outline-none placeholder:text-mute-2/60 focus:border-brand/40"
+          />
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <button
+            onClick={() => void enable()}
+            disabled={!passcode || !confirm || Boolean(busy)}
+            className="inline-flex h-7 items-center gap-1 rounded-lg bg-bone px-2.5 text-[10.5px] font-medium text-on-bone transition hover:bg-paper disabled:opacity-40"
+          >
+            {busy === "setup" ? <Loader2 size={10} className="animate-spin" /> : <Check size={10} />}
+            {securityEnabled ? "Update passcode" : "Enable passcode"}
+          </button>
+          {securityEnabled ? (
+            <button
+              onClick={() => void disable()}
+              disabled={Boolean(busy)}
+              className="inline-flex h-7 items-center gap-1 rounded-lg border border-rose/25 px-2.5 text-[10.5px] text-rose transition hover:bg-rose/[0.08] disabled:opacity-40"
+            >
+              {busy === "disable" ? <Loader2 size={10} className="animate-spin" /> : <Trash2 size={10} />}
+              Disable lock
+            </button>
+          ) : null}
+          <span className="ml-auto text-[9px] text-mute-2/70">Sessions last 12 hours</span>
+        </div>
+      </section>
+
+      <section className="rounded-xl border border-overlay/7 bg-overlay/[2%] p-3">
+        <div className="flex items-center gap-2">
+          <span className="grid h-7 w-7 place-items-center rounded-lg border border-overlay/7 bg-overlay/[3%] text-cyan-300/80">
+            <ShieldCheck size={12} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="text-[11.5px] font-medium text-zinc-200">API rate limit</div>
+            <p className="mt-0.5 text-[10px] leading-relaxed text-zinc-500">
+              Per-client request budget over a 60 second window. Responses include{" "}
+              <code className="text-zinc-400">X-RateLimit-*</code>; over-budget calls get 429 with{" "}
+              <code className="text-zinc-400">Retry-After</code>. Set 0 to disable.
+            </p>
+          </div>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          <input
+            type="number"
+            min={0}
+            max={100000}
+            step={30}
+            value={rate}
+            onChange={(event) => setRate(event.target.value)}
+            aria-label="Requests per minute"
+            className="h-8 w-28 rounded-lg border border-line bg-surface-2 px-2 text-[10.5px] tabular-nums text-bone outline-none focus:border-brand/40"
+          />
+          <span className="text-[10px] text-mute-2">requests / minute</span>
+          <button
+            onClick={() => void saveRate()}
+            disabled={Boolean(busy)}
+            className="ml-auto inline-flex h-7 items-center gap-1 rounded-lg border border-line bg-surface-3 px-2.5 text-[10.5px] text-zinc-300 transition hover:text-bone disabled:opacity-40"
+          >
+            {busy === "rate" ? <Loader2 size={10} className="animate-spin" /> : <Check size={10} />}
+            Save limit
+          </button>
+        </div>
+        <p className="mt-1.5 text-[9px] text-mute-2/70">
+          Values are clamped between 30 and 100,000; 0 turns the budget off.
+        </p>
+      </section>
     </div>
   );
 }

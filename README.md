@@ -207,6 +207,12 @@ rails. A 429 is authoritative; the inferred daily clip is a safety margin.
   and collapsed state persist locally.
 - **Themes and motion** — Geist + Geist Mono, an ink-and-bone palette, solid colours only, hairline
   surfaces and reduced-motion support. All CSS lives in `web/src/styles.css`.
+- **Passcode lock & API rate limits** — Settings → **Security** enables a local passcode (salted scrypt
+  hash in `data/security.json`), locks the workspace behind a full-screen unlock gate with 12-hour
+  HttpOnly session cookies, and offers **Lock now** (five wrong attempts pause sign-in for five
+  minutes). Every API response carries `X-RateLimit-*` headers against a per-client minute budget
+  (default 600, configurable in Settings or `RATE_LIMIT_PER_MINUTE`, 0 disables); over-budget calls
+  return 429 with `Retry-After`.
 - **Encrypted key storage** — AES-256-GCM, key file created with `0600` permissions.
 
 ---
@@ -223,6 +229,8 @@ server/src/
   forge.ts        reference reader (SSRF-guarded) + original app generation with MBN watermark
   team.ts         workspace-scoped agent loop: tools, permissions, step events, audit log
   extras.ts       fork, build export, read-only share links
+  security.ts     optional passcode gate, session cookies, API rate limiting
+  fts.ts          SQLite FTS5 index synced from the JSON store
   sse.ts          shared SSE framing, abort detection, typing emitter
   registry.ts     discovery, seeds, model scoring, default selection
   router.ts       recommendations and best-available selection
@@ -319,7 +327,11 @@ CI (`.github/workflows/ci.yml`) runs the test suite and production build on Node
 and pull request to `main`.
 
 By default the server binds to `127.0.0.1` so keys and threads are not exposed to your LAN. Set
-`HOST=0.0.0.0` only on a trusted network. There is no authentication — it is a personal local app.
+`HOST=0.0.0.0` only on a trusted network, and turn on the optional **passcode lock** (Settings →
+Security) before doing so. Sessions use an HttpOnly, SameSite=Strict cookie and last 12 hours; health
+checks and the unlock endpoints stay reachable while locked. Lost passcodes can be reset by stopping
+the server and removing `data/security.json`. API requests are also rate-limited per client (default
+600/min, adjustable in Settings; `RATE_LIMIT_PER_MINUTE` sets the initial budget).
 
 ---
 
