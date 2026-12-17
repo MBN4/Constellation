@@ -671,7 +671,7 @@ export const useApp = create<AppStore>((set, get) => ({
   canvasOpen: false,
   snippets: initialSnippets,
   limitHistory: initialLimitHistory,
-  railOpen: true,
+  railOpen: false,
   sidebarOpen: false,
   sidebarWidth: initialSidebar.width,
   sidebarCollapsed: initialSidebar.collapsed,
@@ -2109,7 +2109,7 @@ export const useApp = create<AppStore>((set, get) => ({
         content: `Build this app:\n\n${brief}`,
       });
       const body = [
-        `**Built with ${modelName ?? "Constellation"}** · ${code.split("\n").length} lines, one self-contained file.`,
+        `**Built with ${modelName ?? "Helix"}** · ${code.split("\n").length} lines, one self-contained file.`,
         "",
         "```html",
         code.length > 14_000 ? `${code.slice(0, 14_000)}\n<!-- truncated — full build stays in App Builder -->` : code,
@@ -2594,7 +2594,7 @@ export const useApp = create<AppStore>((set, get) => ({
     persistSchedules(schedules);
     get().toast({
       title: "Schedule added",
-      detail: `Every ${everyMinutes < 60 ? `${everyMinutes}m` : `${everyMinutes / 60}h`} while Constellation is open.`,
+      detail: `Every ${everyMinutes < 60 ? `${everyMinutes}m` : `${everyMinutes / 60}h`} while Helix is open.`,
       tone: "success",
     });
   },

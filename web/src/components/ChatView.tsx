@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Brain, ChevronDown, FileText, Sparkles, X } from "lucide-react";
+import { Brain, ChevronDown, Sparkles, X } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "./EmptyState";
@@ -9,7 +9,6 @@ import { Message } from "./Message";
 export function ChatView() {
   const conversation = useApp((s) => s.conversation);
   const streaming = useApp((s) => s.streaming);
-  const context = useApp((s) => s.context);
   const focusMessageId = useApp((s) => s.focusMessageId);
   const focusMessage = useApp((s) => s.focusMessage);
   const clearBrief = useApp((s) => s.clearBrief);
@@ -30,7 +29,7 @@ export function ChatView() {
       if (el.scrollTop !== 0) el.scrollTop = 0;
       return;
     }
-    if (stick.current) el.scrollTop = el.scrollHeight;
+    if (stick.current) el.scrollTo({top: el.scrollHeight, behavior: "instant"});
   }, [messages.length, lastLength, streaming.active, briefOpen, isEmpty]);
 
   useEffect(() => {
@@ -59,7 +58,7 @@ export function ChatView() {
     stick.current = false;
     const timer = window.setTimeout(() => {
       const node = scrollRef.current?.querySelector<HTMLElement>(`[data-mid="${focusMessageId}"]`);
-      node?.scrollIntoView({ block: "center", behavior: "smooth" });
+      node?.scrollIntoView({ block: "center" });
     }, 60);
     const clear = window.setTimeout(() => focusMessage(null), 2800);
     return () => {
@@ -79,7 +78,7 @@ export function ChatView() {
       <div
         className={cn(
           "mx-auto flex min-h-full w-full flex-col px-4 pb-8 pt-6 sm:px-6",
-          isEmpty ? "max-w-4xl" : "max-w-3xl",
+          isEmpty ? "max-w-4xl" : "max-w-[868px]",
         )}
       >
         {isEmpty ? (
@@ -128,7 +127,7 @@ export function ChatView() {
               </div>
             ) : null}
 
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-8">
               {messages.map((message, index) => (
                 <div
                   key={message.id}
@@ -159,20 +158,6 @@ export function ChatView() {
               </motion.div>
             ) : null}
 
-            {context && !streaming.active ? (
-              <div className="mt-8 flex flex-wrap items-center justify-center gap-3 text-[10px] text-zinc-600">
-                <span className="inline-flex items-center gap-1">
-                  <FileText size={10} />
-                  {context.messages} messages
-                </span>
-                <span className="h-2.5 w-px bg-overlay/10" />
-                <span>
-                  context {Math.round(context.tokens).toLocaleString()} / {context.limit.toLocaleString()} tokens
-                </span>
-                <span className="h-2.5 w-px bg-overlay/10" />
-                <span>{Math.round(context.pct * 100)}% used</span>
-              </div>
-            ) : null}
           </>
         )}
       </div>

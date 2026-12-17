@@ -150,7 +150,7 @@ server.listen(config.port, config.host, () => {
   const free = registry.models().filter((m) => m.free).length;
   const line = "─".repeat(58);
   console.log(`\n\x1b[38;5;141m${line}\x1b[0m`);
-  console.log("\x1b[1m  C O N S T E L L A T I O N\x1b[0m  \x1b[2mone thread, every model\x1b[0m");
+  console.log("\x1b[1m  H E L I X\x1b[0m  \x1b[2mone thread, every model\x1b[0m");
   console.log(`\x1b[38;5;141m${line}\x1b[0m`);
   console.log(`  \x1b[36m→\x1b[0m http://localhost:${config.port}`);
   console.log(`  \x1b[2mmodels:\x1b[0m ${registry.models().length} (${free} free)   \x1b[2mdata:\x1b[0m ${config.dataDir}`);

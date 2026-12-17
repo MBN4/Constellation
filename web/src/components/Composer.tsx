@@ -1,3 +1,4 @@
+import { Starters } from "./EmptyState";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -53,6 +54,7 @@ async function fileToAttachment(file: File): Promise<Attachment> {
 }
 
 export function Composer() {
+  const empty = useApp(s => !s.conversation?.messages.length);
   const draft = useApp((s) => s.draft);
   const setDraft = useApp((s) => s.setDraft);
   const send = useApp((s) => s.send);
@@ -198,8 +200,8 @@ export function Composer() {
   }, []);
 
   return (
-    <div className="relative z-10 px-3 pb-3 pt-1 sm:px-4 sm:pb-4">
-      <div className="mx-auto w-full max-w-3xl">
+    <div className="composer-zone relative z-10 px-3 pb-3 pt-1 sm:px-6 sm:pb-6">
+      <div className="mx-auto w-full max-w-[820px]">
         <LimitBanner />
 
         {queued.length ? (
@@ -302,10 +304,10 @@ export function Composer() {
             if (event.dataTransfer.files.length) void addFiles(event.dataTransfer.files);
           }}
           className={cn(
-            "group relative rounded-2xl border bg-surface-1 transition-all duration-300",
+            "composer group relative rounded-2xl border bg-surface-1 transition-all duration-300",
             dragging
-              ? "border-brand/60 shadow-[0_0_0_3px_rgba(91,108,255,0.14)]"
-              : "border-line shadow-[0_18px_60px_-34px_rgba(0,0,0,0.95)] focus-within:border-brand/45 focus-within:shadow-[0_0_0_3px_rgba(91,108,255,0.1),0_18px_60px_-34px_rgba(0,0,0,0.95)]",
+              ? "border-brand/60 shadow-[0_0_0_3px_rgba(181,161,255,0.14)]"
+              : "border-line shadow-[0_18px_60px_-34px_rgba(0,0,0,0.95)] focus-within:border-brand/45 focus-within:shadow-[0_0_0_3px_rgba(181,161,255,0.1),0_18px_60px_-34px_rgba(0,0,0,0.95)]",
           )}
         >
           <AnimatePresence>
@@ -365,8 +367,8 @@ export function Composer() {
               busy
                 ? "Reply in progress — write the next message to queue it…"
                 : model
-                  ? `Message ${model.name.split(" ").slice(0, 3).join(" ")}…`
-                  : "Ask anything — Constellation picks the best free model…"
+                  ? `Ask ${model.name.split(" ").slice(0, 3).join(" ")} anything…`
+                  : "Ask anything — Helix picks the best free model…"
             }
             className="scroll-thin block max-h-[190px] w-full resize-none bg-transparent px-4 pb-1 pt-3.5 text-[14px] leading-relaxed text-zinc-100 placeholder:text-zinc-600 focus:outline-none"
           />
@@ -474,34 +476,14 @@ export function Composer() {
                   )}
                   title="Send"
                 >
-                  <ArrowUp size={15} strokeWidth={2.5} />
+                  <ArrowUp size={20} strokeWidth={2} />
                 </motion.button>
               )}
             </div>
           </div>
         </div>
 
-        <div className="mt-1.5 hidden items-center justify-center gap-2 text-[9.5px] text-zinc-600 sm:flex">
-          <span>
-            <kbd className="rounded border border-line-2 bg-surface-4 px-1 py-px font-sans">↵</kbd> send
-          </span>
-          <span className="opacity-40">·</span>
-          <span>
-            <kbd className="rounded border border-line-2 bg-surface-4 px-1 py-px font-sans">⇧↵</kbd> newline
-          </span>
-          <span className="opacity-40">·</span>
-          <span>
-            <kbd className="rounded border border-line-2 bg-surface-4 px-1 py-px font-sans">⌘K</kbd> models
-          </span>
-          <span className="opacity-40">·</span>
-          <span>
-            <kbd className="rounded border border-line-2 bg-surface-4 px-1 py-px font-sans">⌘2</kbd> compare
-          </span>
-          <span className="opacity-40">·</span>
-          <span>
-            <kbd className="rounded border border-line-2 bg-surface-4 px-1 py-px font-sans">⌘3</kbd> build
-          </span>
-        </div>
+        {empty && <Starters />}
       </div>
     </div>
   );

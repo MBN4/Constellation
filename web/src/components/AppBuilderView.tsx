@@ -257,7 +257,7 @@ export function AppBuilderView() {
           "",
           builder.brief,
           "",
-          "Built with Constellation App Builder. Open index.html in any browser — no build step, no dependencies.",
+          "Built with Helix App Builder. Open index.html in any browser — no build step, no dependencies.",
           "",
         ].join("\n"),
       },
@@ -287,9 +287,9 @@ export function AppBuilderView() {
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2.5 sm:px-5">
         <div className="min-w-0">
-          <h1 className="font-display text-[20px] font-medium leading-none tracking-[-0.035em] text-bone">App Builder</h1>
-          <p className="text-[10.5px] text-mute-2">
-            Brief in, working single-file app out — built from this thread's context.
+          <h1 className="font-display text-[24px] font-medium leading-none tracking-[-0.035em] text-bone">App Builder</h1>
+          <p className="text-[12px] text-mute-2">
+            Turn this conversation into a working app.
           </p>
         </div>
 
@@ -387,7 +387,7 @@ export function AppBuilderView() {
             onClick={() => void saveToThread()}
             disabled={!builder.html}
             className={cn(
-              "inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-[10.5px] font-medium transition-colors",
+              "inline-flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-[12px] font-medium transition-colors",
               builder.html
                 ? "bg-bone text-on-bone hover:bg-paper"
                 : "cursor-not-allowed border border-line bg-overlay/[3%] text-mute-2",
@@ -401,7 +401,7 @@ export function AppBuilderView() {
       <div className="flex min-h-0 flex-1 flex-col-reverse lg:flex-row">
         <aside className="flex w-full shrink-0 flex-col border-t border-line bg-surface-1 lg:w-[330px] lg:border-r lg:border-t-0">
           <div className="scroll-thin flex-1 overflow-y-auto p-3.5">
-            <div className="flex items-center gap-1.5 text-[9.5px] font-semibold tracking-[0.16em] text-mute-2 uppercase">
+            <div className="flex items-center gap-1.5 text-[10.5px] font-semibold tracking-[0.16em] text-mute-2 uppercase">
               <Wand2 size={11} className="text-brand-soft" /> Brief
             </div>
             <textarea
@@ -417,13 +417,13 @@ export function AppBuilderView() {
               onPaste={onPaste}
               rows={4}
               placeholder="Describe the app: what it does, who it's for, and the one interaction that has to feel great."
-              className="scroll-thin mt-2 w-full resize-none rounded-xl border border-line bg-surface-3 px-3 py-2.5 text-[12px] leading-relaxed text-bone placeholder:text-mute-2 transition-colors focus:border-overlay/20 focus:outline-none"
+              className="scroll-thin mt-2 w-full resize-none rounded-xl border border-line bg-surface-3 px-3 py-2.5 text-[13px] leading-relaxed text-bone placeholder:text-mute-2 transition-colors focus:border-overlay/20 focus:outline-none"
             />
 
             {builder.referenceImage ? (
               <div className="mt-2 flex items-center gap-2 rounded-lg border border-line bg-surface-2 p-1.5">
                 <img src={builder.referenceImage} alt="Pasted reference" className="h-9 w-12 rounded border border-line object-cover" />
-                <span className="min-w-0 flex-1 text-[9.5px] leading-snug text-mute-2">
+                <span className="min-w-0 flex-1 text-[10.5px] leading-snug text-mute-2">
                   Reference screenshot · sent only to vision models
                 </span>
                 <button
@@ -455,7 +455,7 @@ export function AppBuilderView() {
                       className="rounded-lg border border-line bg-surface-2 p-1.5 text-left transition-colors hover:border-overlay/20 hover:bg-overlay/[0.03]"
                     >
                       <TemplatePreview shape={template.shape} hue={template.hue} />
-                      <span className="mt-1 block truncate text-[10px] font-medium text-bone-dim">{template.name}</span>
+                      <span className="mt-1 block truncate text-[11.5px] font-medium text-bone-dim">{template.name}</span>
                     </button>
                   ))}
                 </div>
@@ -474,7 +474,7 @@ export function AppBuilderView() {
               {builder.running ? (
                 <button
                   onClick={stop}
-                  className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg border border-overlay/15 bg-overlay/6 text-[11px] font-medium text-bone transition-colors hover:bg-overlay/10"
+                  className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg border border-overlay/15 bg-overlay/6 text-[12.5px] font-medium text-bone transition-colors hover:bg-overlay/10"
                 >
                   <Square size={10} fill="currentColor" /> Stop
                 </button>
@@ -484,7 +484,7 @@ export function AppBuilderView() {
                   disabled={!builder.brief.trim()}
                   whileTap={{ scale: 0.985 }}
                   className={cn(
-                    "inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg text-[11px] font-semibold transition-colors",
+                    "inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg text-[12.5px] font-semibold transition-colors",
                     builder.brief.trim()
                       ? "bg-bone text-on-bone hover:bg-paper"
                       : "cursor-not-allowed border border-line bg-overlay/[3%] text-mute-2",
@@ -499,11 +499,11 @@ export function AppBuilderView() {
 
             {builder.limit ? (
               <div className="mt-3 rounded-xl border border-amber/25 bg-amber/[0.05] p-2.5">
-                <div className="text-[10.5px] font-medium text-amber">
+                <div className="text-[12px] font-medium text-amber">
                   {builder.limit.modelName} is cooling down
                 </div>
-                <div className="mt-1 text-[9.5px] leading-relaxed text-amber/70">{builder.limit.message}</div>
-                <div className="mt-1.5 flex items-center gap-1.5 text-[10px] text-bone-dim">
+                <div className="mt-1 text-[10.5px] leading-relaxed text-amber/70">{builder.limit.message}</div>
+                <div className="mt-1.5 flex items-center gap-1.5 text-[11.5px] text-bone-dim">
                   <span className="h-1.5 w-1.5 rounded-full bg-amber" /> resets in{" "}
                   <Countdown until={builder.limit.resetAt} />
                 </div>
@@ -511,12 +511,12 @@ export function AppBuilderView() {
             ) : null}
 
             {builder.error ? (
-              <div className="mt-3 rounded-xl border border-rose/25 bg-rose/[0.05] p-2.5 text-[10.5px] leading-relaxed text-rose/85">
+              <div className="mt-3 rounded-xl border border-rose/25 bg-rose/[0.05] p-2.5 text-[12px] leading-relaxed text-rose/85">
                 {builder.error}
               </div>
             ) : null}
 
-            <div className="mt-3 flex items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-[9.5px] text-mute-2">
+            <div className="mt-3 flex items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-[10.5px] text-mute-2">
               <span className={cn("h-1.5 w-1.5 rounded-full", conversation ? "bg-mint" : "bg-amber")} />
               {conversation
                 ? `Reading “${truncate(conversation.title, 34)}” · ${conversation.messages.length} turns`
@@ -528,7 +528,7 @@ export function AppBuilderView() {
           <div className="border-t border-line">
             <button
               onClick={() => setShowHistory((v) => !v)}
-              className="flex w-full items-center gap-2 px-3.5 py-2 text-[10px] text-mute transition-colors hover:text-bone-dim"
+              className="flex w-full items-center gap-2 px-3.5 py-2 text-[11.5px] text-mute transition-colors hover:text-bone-dim"
             >
               <History size={11} />
               Build history
@@ -547,7 +547,7 @@ export function AppBuilderView() {
                 >
                   <div className="scroll-thin max-h-[190px] overflow-y-auto px-2 pb-2">
                     {builder.versions.length === 0 ? (
-                      <div className="px-2 py-3 text-[10px] text-mute-2">Builds you generate are kept here.</div>
+                      <div className="px-2 py-3 text-[11.5px] text-mute-2">Builds you generate are kept here.</div>
                     ) : (
                       builder.versions.map((version) => (
                         <div
@@ -560,7 +560,7 @@ export function AppBuilderView() {
                         >
                           <Blocks size={11} className="shrink-0 text-mute-2" />
                           <div className="min-w-0 flex-1">
-                            <div className="truncate text-[10.5px] text-bone-dim">{truncate(version.brief, 42)}</div>
+                            <div className="truncate text-[12px] text-bone-dim">{truncate(version.brief, 42)}</div>
                             <div className="text-[9px] text-mute-2">
                               {version.modelName} · {relativeTime(version.createdAt)}
                             </div>
@@ -640,7 +640,7 @@ export function AppBuilderView() {
             {view === "code" ? (
               <div className="flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface-0">
                 <div className="flex items-center gap-2 border-b border-line px-3 py-1.5">
-                  <span className="font-mono text-[9.5px] uppercase tracking-[0.16em] text-mute-2">
+                  <span className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-mute-2">
                     index.html
                   </span>
                   <span className="font-mono text-[9px] text-mute-2">
@@ -654,7 +654,7 @@ export function AppBuilderView() {
                             setEditing(false);
                             setDraft(builder.code);
                           }}
-                          className="rounded-md px-2 py-1 text-[10px] text-mute-2 transition hover:bg-overlay/5 hover:text-bone"
+                          className="rounded-md px-2 py-1 text-[11.5px] text-mute-2 transition hover:bg-overlay/5 hover:text-bone"
                         >
                           Cancel
                         </button>
@@ -671,7 +671,7 @@ export function AppBuilderView() {
                             });
                           }}
                           disabled={!draft.trim() || draft === builder.code}
-                          className="inline-flex items-center gap-1 rounded-md bg-bone px-2 py-1 text-[10px] font-medium text-on-bone transition hover:bg-paper disabled:opacity-40"
+                          className="inline-flex items-center gap-1 rounded-md bg-bone px-2 py-1 text-[11.5px] font-medium text-on-bone transition hover:bg-paper disabled:opacity-40"
                         >
                           <Save size={9} /> Save edit
                         </button>
@@ -683,7 +683,7 @@ export function AppBuilderView() {
                           setEditing(true);
                         }}
                         disabled={!builder.code || builder.running}
-                        className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-[10px] text-mute transition hover:border-overlay/20 hover:text-bone disabled:opacity-40"
+                        className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-[11.5px] text-mute transition hover:border-overlay/20 hover:text-bone disabled:opacity-40"
                         title="Hand-edit the HTML and render it instantly"
                       >
                         <Pencil size={9} /> Edit source
@@ -697,10 +697,10 @@ export function AppBuilderView() {
                     onChange={(event) => setDraft(event.target.value)}
                     spellCheck={false}
                     aria-label="Edit index.html source"
-                    className="scroll-thin min-h-0 flex-1 resize-none bg-transparent p-3 font-mono text-[10.5px] leading-relaxed text-bone-dim outline-none"
+                    className="scroll-thin min-h-0 flex-1 resize-none bg-transparent p-3 font-mono text-[12px] leading-relaxed text-bone-dim outline-none"
                   />
                 ) : (
-                  <pre className="scroll-thin min-h-0 flex-1 overflow-auto p-3 font-mono text-[10.5px] leading-relaxed text-bone-dim">
+                  <pre className="scroll-thin min-h-0 flex-1 overflow-auto p-3 font-mono text-[12px] leading-relaxed text-bone-dim">
                     <code>{builder.code || "// Nothing built yet. Write a brief and press Build."}</code>
                   </pre>
                 )}
@@ -711,17 +711,17 @@ export function AppBuilderView() {
                   <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber/25 bg-amber/[0.06] px-3 py-2">
                     <TriangleAlert size={12} className="shrink-0 text-amber" />
                     <div className="min-w-0 flex-1">
-                      <div className="text-[11px] font-medium text-amber">
+                      <div className="text-[12.5px] font-medium text-amber">
                         This build came back incomplete
                       </div>
-                      <div className="text-[10px] leading-relaxed text-amber/70">
+                      <div className="text-[11.5px] leading-relaxed text-amber/70">
                         The page has no visible markup, so the preview stays blank. Rebuild, or pick a
                         stronger model in the builder rail.
                       </div>
                     </div>
                     <button
                       onClick={submit}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-amber/30 px-2 py-1 text-[10px] font-medium text-amber transition-colors hover:bg-amber/10"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-amber/30 px-2 py-1 text-[11.5px] font-medium text-amber transition-colors hover:bg-amber/10"
                     >
                       <RefreshCw size={10} /> Rebuild
                     </button>
@@ -743,20 +743,20 @@ export function AppBuilderView() {
                           <FileCode2 size={17} />
                         </div>
                         <div className="mt-3 font-display text-[18px] font-medium tracking-[-0.03em] text-bone">No preview to show</div>
-                        <p className="mt-1 text-[11px] leading-relaxed text-mute">
+                        <p className="mt-1 text-[12.5px] leading-relaxed text-mute">
                           The model stopped before writing any page markup. The raw source is still in
                           Code — open it, or rebuild with a stronger model.
                         </p>
                         <div className="mt-3 flex items-center justify-center gap-2">
                           <button
                             onClick={() => setView("code")}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-overlay/[4%] px-2.5 py-1.5 text-[10.5px] font-medium text-bone-dim transition-colors hover:bg-overlay/8"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-overlay/[4%] px-2.5 py-1.5 text-[12px] font-medium text-bone-dim transition-colors hover:bg-overlay/8"
                           >
                             <Code size={10} /> Open code
                           </button>
                           <button
                             onClick={submit}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-bone px-2.5 py-1.5 text-[10.5px] font-semibold text-on-bone transition-colors hover:bg-paper"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-bone px-2.5 py-1.5 text-[12px] font-semibold text-on-bone transition-colors hover:bg-paper"
                           >
                             <RefreshCw size={10} /> Rebuild
                           </button>
@@ -780,7 +780,7 @@ export function AppBuilderView() {
                               Preview console
                             </span>
                             {errorCount ? (
-                              <span className="rounded bg-rose/10 px-1 text-[8.5px] text-rose">
+                              <span className="rounded bg-rose/10 px-1 text-[10px] text-rose">
                                 {errorCount} error{errorCount === 1 ? "" : "s"}
                               </span>
                             ) : null}
@@ -791,7 +791,7 @@ export function AppBuilderView() {
                               Clear
                             </button>
                           </div>
-                          <div className="scroll-thin max-h-32 min-h-[56px] overflow-auto px-2.5 py-1.5 font-mono text-[9.5px] leading-relaxed">
+                          <div className="scroll-thin max-h-32 min-h-[56px] overflow-auto px-2.5 py-1.5 font-mono text-[10.5px] leading-relaxed">
                             {logs.length ? (
                               logs.map((entry) => (
                                 <div key={entry.id} className="flex gap-2 border-b border-line/40 py-0.5 last:border-b-0">
@@ -839,7 +839,7 @@ export function AppBuilderView() {
                   ) : (
                     <FileCode2 size={10} className="text-amber" />
                   )}
-                  <span className="font-mono text-[9.5px] uppercase tracking-[0.16em] text-mute-2">
+                  <span className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-mute-2">
                     {builder.running ? "writing index.html" : "stopped — no preview"}
                   </span>
                   <span className="ml-auto font-mono text-[9px] tabular-nums text-mute-2">
@@ -848,7 +848,7 @@ export function AppBuilderView() {
                 </div>
                 <pre
                   ref={streamRef}
-                  className="scroll-thin min-h-0 flex-1 overflow-auto px-3 py-2.5 font-mono text-[10.5px] leading-relaxed whitespace-pre-wrap break-words text-bone-dim/80"
+                  className="scroll-thin min-h-0 flex-1 overflow-auto px-3 py-2.5 font-mono text-[12px] leading-relaxed whitespace-pre-wrap break-words text-bone-dim/80"
                 >
                   <code>{builder.code || "// waiting for the first token…"}</code>
                   {builder.running ? (
@@ -865,11 +865,11 @@ export function AppBuilderView() {
                   <div className="mt-4 font-display text-[18px] font-medium tracking-[-0.03em] text-bone">
                     Nothing on the canvas yet
                   </div>
-                  <p className="mt-1.5 text-[11.5px] leading-relaxed text-mute">
+                  <p className="mt-1.5 text-[13px] leading-relaxed text-mute">
                     Describe an app on the left. The builder reads this thread's context, writes one
                     self-contained HTML file, and renders it right here.
                   </p>
-                  <div className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-dashed border-line px-2.5 py-1.5 text-[10px] text-mute-2">
+                  <div className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-dashed border-line px-2.5 py-1.5 text-[11.5px] text-mute-2">
                     <ArrowUp size={10} /> try one of the starter briefs
                   </div>
                 </div>

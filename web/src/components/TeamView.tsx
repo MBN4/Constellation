@@ -93,7 +93,7 @@ function Permission({
         {on ? <Check size={9} strokeWidth={3} /> : null}
       </span>
       <span className="min-w-0">
-        <span className="block text-[10.5px] font-medium text-bone-dim">{label}</span>
+        <span className="block text-[12px] font-medium text-bone-dim">{label}</span>
         <span className="mt-0.5 block text-[9px] leading-relaxed text-mute-2">{detail}</span>
       </span>
     </button>
@@ -105,7 +105,7 @@ function StepRow({ run, step }: { run: TeamRun; step: TeamRun["steps"][number] }
     return (
       <div className="flex gap-2 px-1 py-1.5">
         <Bot size={11} className="mt-0.5 shrink-0 text-mute-2" />
-        <p className="whitespace-pre-wrap text-[11px] leading-relaxed text-bone-dim/85">{step.text}</p>
+        <p className="whitespace-pre-wrap text-[12.5px] leading-relaxed text-bone-dim/85">{step.text}</p>
       </div>
     );
   }
@@ -113,10 +113,10 @@ function StepRow({ run, step }: { run: TeamRun; step: TeamRun["steps"][number] }
     <div className="rounded-lg border border-line bg-surface-2">
       <div className="flex items-center gap-1.5 border-b border-line px-2 py-1.5">
         <Terminal size={10} className="shrink-0 text-brand-soft" />
-        <span className="font-mono text-[10px] font-medium text-bone-dim">{step.name}</span>
+        <span className="font-mono text-[11.5px] font-medium text-bone-dim">{step.name}</span>
         <span
           className={cn(
-            "ml-auto inline-flex items-center gap-1 rounded px-1 py-px text-[8.5px] uppercase tracking-wider",
+            "ml-auto inline-flex items-center gap-1 rounded px-1 py-px text-[10px] uppercase tracking-wider",
             step.ok === true
               ? "bg-mint/10 text-mint"
               : step.ok === false
@@ -128,12 +128,12 @@ function StepRow({ run, step }: { run: TeamRun; step: TeamRun["steps"][number] }
         </span>
       </div>
       {step.args && step.args !== "{}" ? (
-        <pre className="scroll-thin max-h-24 overflow-auto border-b border-line px-2 py-1.5 font-mono text-[9.5px] leading-relaxed text-mute-2">
+        <pre className="scroll-thin max-h-24 overflow-auto border-b border-line px-2 py-1.5 font-mono text-[10.5px] leading-relaxed text-mute-2">
           {step.args}
         </pre>
       ) : null}
       {step.output ? (
-        <pre className="scroll-thin max-h-48 overflow-auto px-2 py-1.5 font-mono text-[9.5px] leading-relaxed text-bone-dim/80">
+        <pre className="scroll-thin max-h-48 overflow-auto px-2 py-1.5 font-mono text-[10.5px] leading-relaxed text-bone-dim/80">
           {step.output}
         </pre>
       ) : null}
@@ -270,16 +270,16 @@ export function TeamView() {
   return (
     <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
       {/* Roster */}
-      <aside className="scroll-thin flex w-full shrink-0 flex-col gap-3 overflow-y-auto border-b border-line p-3 lg:w-[302px] lg:border-b-0 lg:border-r">
+      <aside className="scroll-thin flex w-full shrink-0 flex-col gap-4 overflow-y-auto border-b border-line p-4 lg:w-[302px] lg:border-b-0 lg:border-r">
         <div>
           <div className="flex items-center gap-1.5">
             <Users size={13} className="text-brand-soft" />
-            <h1 className="font-display text-[15px] font-semibold tracking-[-0.02em] text-bone">Agent team</h1>
-            <span className="rounded border border-line bg-surface-3 px-1 py-px text-[8.5px] uppercase tracking-[0.14em] text-mute-2">
+            <h1 className="font-display text-[22px] font-semibold tracking-[-0.02em] text-bone">Agent team</h1>
+            <span className="rounded border border-line bg-surface-3 px-1 py-px text-[10px] uppercase tracking-[0.14em] text-mute-2">
               local
             </span>
           </div>
-          <p className="mt-1 text-[11px] leading-relaxed text-mute-2">
+          <p className="mt-1 text-[12.5px] leading-relaxed text-mute-2">
             Give each agent a role. They work inside one folder on this machine, with tools you switch on per task.
           </p>
         </div>
@@ -306,7 +306,7 @@ export function TeamView() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1.5">
-                      <span className="truncate text-[11.5px] font-medium text-bone">{item.name}</span>
+                      <span className="truncate text-[13px] font-medium text-bone">{item.name}</span>
                       <span className="rounded border border-line bg-surface-3 px-1 py-px text-[8px] uppercase tracking-wider text-mute-2">
                         {ROLE_LABEL[item.role]}
                       </span>
@@ -345,12 +345,12 @@ export function TeamView() {
                       value={item.name}
                       onChange={(event) => updateAgent(item.id, { name: event.target.value })}
                       placeholder="Name"
-                      className="h-7 w-full rounded-md border border-line bg-surface-1 px-2 text-[10.5px] text-bone outline-none focus:border-brand/40"
+                      className="h-7 w-full rounded-md border border-line bg-surface-1 px-2 text-[12px] text-bone outline-none focus:border-brand/40"
                     />
                     <select
                       value={item.role}
                       onChange={(event) => updateAgent(item.id, { role: event.target.value as AgentRole })}
-                      className="h-7 w-full rounded-md border border-line bg-surface-1 px-1.5 text-[10.5px] text-bone-dim outline-none focus:border-brand/40"
+                      className="h-7 w-full rounded-md border border-line bg-surface-1 px-1.5 text-[12px] text-bone-dim outline-none focus:border-brand/40"
                     >
                       {(Object.keys(ROLE_LABEL) as AgentRole[]).map((role) => (
                         <option key={role} value={role}>
@@ -361,7 +361,7 @@ export function TeamView() {
                     <select
                       value={item.modelKey ?? ""}
                       onChange={(event) => updateAgent(item.id, { modelKey: event.target.value || null })}
-                      className="h-7 w-full rounded-md border border-line bg-surface-1 px-1.5 text-[10.5px] text-bone-dim outline-none focus:border-brand/40"
+                      className="h-7 w-full rounded-md border border-line bg-surface-1 px-1.5 text-[12px] text-bone-dim outline-none focus:border-brand/40"
                     >
                       <option value="">Auto · best free model</option>
                       {freeModels.map((model) => (
@@ -375,7 +375,7 @@ export function TeamView() {
                       onChange={(event) => updateAgent(item.id, { instructions: event.target.value })}
                       rows={3}
                       placeholder="How this agent should work"
-                      className="w-full resize-y rounded-md border border-line bg-surface-1 px-2 py-1.5 text-[10px] leading-relaxed text-bone-dim outline-none focus:border-brand/40"
+                      className="w-full resize-y rounded-md border border-line bg-surface-1 px-2 py-1.5 text-[11.5px] leading-relaxed text-bone-dim outline-none focus:border-brand/40"
                     />
                   </div>
                 ) : null}
@@ -386,7 +386,7 @@ export function TeamView() {
 
         <button
           onClick={() => addAgent()}
-          className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-dashed border-line-2 px-2 py-1.5 text-[10px] text-mute-2 transition hover:border-overlay/25 hover:text-bone"
+          className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-dashed border-line-2 px-2 py-1.5 text-[11.5px] text-mute-2 transition hover:border-overlay/25 hover:text-bone"
         >
           <UserPlus size={11} /> Add agent
         </button>
@@ -394,7 +394,7 @@ export function TeamView() {
         {team.runs.length ? (
           <div>
             <div className="mb-1 flex items-center justify-between">
-              <span className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-mute-2">Recent runs</span>
+              <span className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-mute-2">Recent runs</span>
               <button onClick={clearRuns} className="text-[9px] text-mute-2/60 transition hover:text-rose">
                 clear
               </button>
@@ -427,7 +427,7 @@ export function TeamView() {
                               : "bg-mute-2",
                       )}
                     />
-                    <span className="truncate text-[10px] text-bone-dim">{item.task}</span>
+                    <span className="truncate text-[11.5px] text-bone-dim">{item.task}</span>
                   </div>
                   <div className="mt-0.5 text-[9px] text-mute-2/60">
                     {item.agentName} · {relativeTime(item.at)}
@@ -446,11 +446,11 @@ export function TeamView() {
             <div className="rounded-xl border border-line bg-surface-1 p-2.5">
               <div className="flex items-center gap-2">
                 <span className={cn("h-2 w-2 rounded-full", agent ? COLOR[agent.color] : "bg-mute-2")} />
-                <span className="text-[12px] font-medium text-bone">{agent?.name ?? "No agent"}</span>
-                <span className="rounded border border-line bg-surface-3 px-1 py-px text-[8.5px] uppercase tracking-wider text-mute-2">
+                <span className="text-[13px] font-medium text-bone">{agent?.name ?? "No agent"}</span>
+                <span className="rounded border border-line bg-surface-3 px-1 py-px text-[10px] uppercase tracking-wider text-mute-2">
                   {agent ? ROLE_LABEL[agent.role] : "—"}
                 </span>
-                <span className="ml-auto text-[9.5px] text-mute-2">
+                <span className="ml-auto text-[10.5px] text-mute-2">
                   {selectedModel?.name ?? "auto-routed"} · workspace-scoped
                 </span>
               </div>
@@ -467,7 +467,7 @@ export function TeamView() {
                 }}
                 rows={3}
                 placeholder="One concrete outcome. e.g. “Create a landing page for the launch, then run a quick check that the HTML is valid.”"
-                className="mt-2 w-full resize-y rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-[12px] leading-relaxed text-bone outline-none transition placeholder:text-mute-2/60 focus:border-brand/45"
+                className="mt-2 w-full resize-y rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-[13px] leading-relaxed text-bone outline-none transition placeholder:text-mute-2/60 focus:border-brand/45"
               />
 
               <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
@@ -492,7 +492,7 @@ export function TeamView() {
                 <button
                   onClick={() => void runTeam()}
                   disabled={!canRun}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-bone px-3 py-1.5 text-[11px] font-semibold text-on-bone transition hover:bg-paper disabled:opacity-40"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-bone px-3 py-1.5 text-[12.5px] font-semibold text-on-bone transition hover:bg-paper disabled:opacity-40"
                 >
                   {team.running ? <Loader2 size={11} className="animate-spin" /> : <Play size={11} />}
                   {team.running ? "Working…" : `Assign to ${agent?.name ?? "agent"}`}
@@ -500,7 +500,7 @@ export function TeamView() {
                 {team.running ? (
                   <button
                     onClick={stopTeam}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-3 px-2.5 py-1.5 text-[10.5px] text-mute transition hover:text-bone"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-3 px-2.5 py-1.5 text-[12px] text-mute transition hover:text-bone"
                   >
                     <Square size={10} fill="currentColor" /> Stop
                   </button>
@@ -513,7 +513,7 @@ export function TeamView() {
                     setShowWorkspace((value) => !value);
                     if (!showWorkspace) void loadWorkspace();
                   }}
-                  className="ml-auto inline-flex items-center gap-1 text-[9.5px] text-mute-2 transition hover:text-bone"
+                  className="ml-auto inline-flex items-center gap-1 text-[10.5px] text-mute-2 transition hover:text-bone"
                 >
                   <FolderTree size={10} /> {showWorkspace ? "Hide" : "Show"} workspace
                 </button>
@@ -532,7 +532,7 @@ export function TeamView() {
               <div className="mt-2 rounded-xl border border-line bg-surface-2">
                 <div className="flex items-center gap-1.5 border-b border-line px-2.5 py-1.5">
                   <FolderTree size={10} className="text-mute-2" />
-                  <span className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-mute-2">Workspace</span>
+                  <span className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-mute-2">Workspace</span>
                   <span className="truncate font-mono text-[9px] text-mute-2/60">{team.workspace?.root ?? "~/Documents/Constellation Workspace"}</span>
                   <button
                     onClick={() => void loadWorkspace()}
@@ -544,13 +544,13 @@ export function TeamView() {
                 </div>
                 <div className="scroll-thin max-h-36 overflow-auto px-2.5 py-1.5">
                   {team.workspace?.files.length ? (
-                    <pre className="font-mono text-[9.5px] leading-relaxed text-mute">
+                    <pre className="font-mono text-[10.5px] leading-relaxed text-mute">
                       {team.workspace.files.join("\n")}
                     </pre>
                   ) : (
                     <button
                       onClick={() => void loadWorkspace()}
-                      className="py-3 text-[10px] text-mute-2 transition hover:text-bone"
+                      className="py-3 text-[11.5px] text-mute-2 transition hover:text-bone"
                     >
                       Load the workspace listing
                     </button>
@@ -563,7 +563,7 @@ export function TeamView() {
               {activeRun ? (
                 <>
                   <div className="mb-1.5 flex flex-wrap items-center gap-2">
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-mute-2">
+                    <span className="text-[11.5px] font-semibold uppercase tracking-[0.14em] text-mute-2">
                       {activeRun.agentName} · run
                     </span>
                     <span
@@ -586,14 +586,14 @@ export function TeamView() {
                   </div>
 
                   <div className="rounded-xl border border-line bg-surface-1 p-2.5">
-                    <p className="mb-2 rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-[11px] text-bone-dim">
+                    <p className="mb-2 rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-[12.5px] text-bone-dim">
                       {activeRun.task}
                     </p>
                     <div className="space-y-1.5">
                       {activeRun.steps.length ? (
                         activeRun.steps.map((step) => <StepRow key={step.id} run={activeRun} step={step} />)
                       ) : (
-                        <div className="flex items-center gap-2 px-1 py-2 text-[10.5px] text-mute-2">
+                        <div className="flex items-center gap-2 px-1 py-2 text-[12px] text-mute-2">
                           <Loader2 size={11} className="animate-spin" /> Waiting for the first move…
                         </div>
                       )}
@@ -604,13 +604,13 @@ export function TeamView() {
                         <div className="flex items-center gap-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-mint">
                           <Check size={9} /> Result
                         </div>
-                        <p className="mt-1 whitespace-pre-wrap text-[11px] leading-relaxed text-bone-dim">
+                        <p className="mt-1 whitespace-pre-wrap text-[12.5px] leading-relaxed text-bone-dim">
                           {activeRun.summary}
                         </p>
                       </div>
                     ) : null}
                     {activeRun.error ? (
-                      <div className="mt-2 flex items-start gap-1.5 rounded-lg border border-rose/25 bg-rose/[0.05] px-2.5 py-2 text-[10.5px] text-rose">
+                      <div className="mt-2 flex items-start gap-1.5 rounded-lg border border-rose/25 bg-rose/[0.05] px-2.5 py-2 text-[12px] text-rose">
                         <AlertTriangle size={11} className="mt-0.5 shrink-0" />
                         {activeRun.error}
                       </div>
@@ -622,8 +622,8 @@ export function TeamView() {
                   <div className="mx-auto grid h-10 w-10 place-items-center rounded-xl border border-line bg-surface-2 text-mute-2">
                     <Users size={16} />
                   </div>
-                  <p className="mt-3 text-[12px] font-medium text-bone-dim">No run yet</p>
-                  <p className="mx-auto mt-1 max-w-sm text-[10.5px] leading-relaxed text-mute-2">
+                  <p className="mt-3 text-[13px] font-medium text-bone-dim">No run yet</p>
+                  <p className="mx-auto mt-1 max-w-sm text-[12px] leading-relaxed text-mute-2">
                     Pick an agent, describe one outcome, and switch on only the permissions the task needs. Every tool
                     call appears here as it happens.
                   </p>
@@ -637,23 +637,23 @@ export function TeamView() {
                   onClick={() => setOpsTab("snapshots")}
                   aria-pressed={opsTab === "snapshots"}
                   className={cn(
-                    "inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] transition",
+                    "inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11.5px] transition",
                     opsTab === "snapshots" ? "bg-surface-3 text-bone" : "text-mute-2 hover:text-bone",
                   )}
                 >
                   <Camera size={10} /> Snapshots
-                  <span className="rounded bg-overlay/6 px-1 text-[8.5px] tabular-nums">{snapshots.length}</span>
+                  <span className="rounded bg-overlay/6 px-1 text-[10px] tabular-nums">{snapshots.length}</span>
                 </button>
                 <button
                   onClick={() => setOpsTab("audit")}
                   aria-pressed={opsTab === "audit"}
                   className={cn(
-                    "inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] transition",
+                    "inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11.5px] transition",
                     opsTab === "audit" ? "bg-surface-3 text-bone" : "text-mute-2 hover:text-bone",
                   )}
                 >
                   <History size={10} /> Audit log
-                  <span className="rounded bg-overlay/6 px-1 text-[8.5px] tabular-nums">
+                  <span className="rounded bg-overlay/6 px-1 text-[10px] tabular-nums">
                     {audit?.total ?? 0}
                   </span>
                 </button>
@@ -661,18 +661,18 @@ export function TeamView() {
                   onClick={() => setOpsTab("schedules")}
                   aria-pressed={opsTab === "schedules"}
                   className={cn(
-                    "inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] transition",
+                    "inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11.5px] transition",
                     opsTab === "schedules" ? "bg-surface-3 text-bone" : "text-mute-2 hover:text-bone",
                   )}
                 >
                   <Clock size={10} /> Schedules
-                  <span className="rounded bg-overlay/6 px-1 text-[8.5px] tabular-nums">{schedules.length}</span>
+                  <span className="rounded bg-overlay/6 px-1 text-[10px] tabular-nums">{schedules.length}</span>
                 </button>
                 <button
                   onClick={() => setOpsTab("github")}
                   aria-pressed={opsTab === "github"}
                   className={cn(
-                    "inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] transition",
+                    "inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11.5px] transition",
                     opsTab === "github" ? "bg-surface-3 text-bone" : "text-mute-2 hover:text-bone",
                   )}
                 >
@@ -691,7 +691,7 @@ export function TeamView() {
               </div>
 
               {opsError ? (
-                <div className="border-b border-line px-2.5 py-1.5 text-[10px] text-rose">{opsError}</div>
+                <div className="border-b border-line px-2.5 py-1.5 text-[11.5px] text-rose">{opsError}</div>
               ) : null}
 
               {opsTab === "snapshots" ? (
@@ -705,18 +705,18 @@ export function TeamView() {
                       }}
                       maxLength={80}
                       placeholder="Label, e.g. before refactor"
-                      className="h-7 min-w-0 flex-1 rounded-md border border-line bg-surface-2 px-2 text-[10.5px] text-bone outline-none placeholder:text-mute-2/60 focus:border-brand/40"
+                      className="h-7 min-w-0 flex-1 rounded-md border border-line bg-surface-2 px-2 text-[12px] text-bone outline-none placeholder:text-mute-2/60 focus:border-brand/40"
                     />
                     <button
                       onClick={() => void createSnapshot()}
                       disabled={opsBusy === "create"}
-                      className="inline-flex h-7 items-center gap-1.5 rounded-md bg-bone px-2.5 text-[10.5px] font-medium text-on-bone transition hover:bg-paper disabled:opacity-50"
+                      className="inline-flex h-7 items-center gap-1.5 rounded-md bg-bone px-2.5 text-[12px] font-medium text-on-bone transition hover:bg-paper disabled:opacity-50"
                     >
                       {opsBusy === "create" ? <Loader2 size={10} className="animate-spin" /> : <Camera size={10} />}
                       Snapshot now
                     </button>
                   </div>
-                  <p className="mt-1.5 text-[9.5px] leading-relaxed text-mute-2">
+                  <p className="mt-1.5 text-[10.5px] leading-relaxed text-mute-2">
                     Captures every text file in the workspace (skipping node_modules, .git and binaries) so you can
                     roll back a run. Stored locally under data/team-snapshots.
                   </p>
@@ -729,7 +729,7 @@ export function TeamView() {
                         >
                           <Camera size={10} className="shrink-0 text-mute-2" />
                           <div className="min-w-0 flex-1">
-                            <div className="truncate text-[10.5px] font-medium text-bone-dim">{snapshot.label}</div>
+                            <div className="truncate text-[12px] font-medium text-bone-dim">{snapshot.label}</div>
                             <div className="text-[9px] text-mute-2">
                               {snapshot.files} files · {Math.max(1, Math.round(snapshot.bytes / 1024))} KB ·{" "}
                               {relativeTime(snapshot.createdAt)}
@@ -738,7 +738,7 @@ export function TeamView() {
                           <button
                             onClick={() => void restoreSnapshot(snapshot)}
                             disabled={opsBusy === snapshot.id}
-                            className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-[9.5px] text-mute transition hover:border-brand/35 hover:text-bone disabled:opacity-50"
+                            className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-[10.5px] text-mute transition hover:border-brand/35 hover:text-bone disabled:opacity-50"
                             title="Restore the workspace to this snapshot"
                           >
                             {opsBusy === snapshot.id ? (
@@ -759,7 +759,7 @@ export function TeamView() {
                         </div>
                       ))
                     ) : (
-                      <div className="rounded-lg border border-dashed border-line-2 py-4 text-center text-[10px] text-mute-2">
+                      <div className="rounded-lg border border-dashed border-line-2 py-4 text-center text-[11.5px] text-mute-2">
                         {opsLoading ? "Loading snapshots…" : "No snapshots yet. Take one before letting agents write."}
                       </div>
                     )}
@@ -772,16 +772,16 @@ export function TeamView() {
                       const toolsUsed = entry.steps?.filter((step) => step.name) ?? [];
                       return (
                         <details key={entry.id} className="group rounded-lg px-1.5 py-1 open:bg-surface-2">
-                          <summary className="flex cursor-pointer list-none items-center gap-2 text-[10px]">
+                          <summary className="flex cursor-pointer list-none items-center gap-2 text-[11.5px]">
                             <ScrollText size={10} className="shrink-0 text-mute-2" />
                             <span className="w-[70px] shrink-0 truncate text-bone-dim">{entry.agent ?? "agent"}</span>
                             <span className="min-w-0 flex-1 truncate text-mute">
                               {entry.summary ?? entry.error ?? entry.task ?? "run"}
                             </span>
                             {entry.error ? (
-                              <span className="shrink-0 rounded bg-rose/10 px-1 text-[8.5px] text-rose">error</span>
+                              <span className="shrink-0 rounded bg-rose/10 px-1 text-[10px] text-rose">error</span>
                             ) : entry.demo ? (
-                              <span className="shrink-0 rounded bg-overlay/6 px-1 text-[8.5px] text-mute-2">demo</span>
+                              <span className="shrink-0 rounded bg-overlay/6 px-1 text-[10px] text-mute-2">demo</span>
                             ) : null}
                             <span className="w-[62px] shrink-0 text-right font-mono text-[9px] tabular-nums text-mute-2">
                               {new Date(entry.at).toLocaleTimeString([], {
@@ -791,7 +791,7 @@ export function TeamView() {
                               })}
                             </span>
                           </summary>
-                          <div className="mt-1 space-y-1 border-t border-line pt-1 pl-4 text-[9.5px] leading-relaxed text-mute">
+                          <div className="mt-1 space-y-1 border-t border-line pt-1 pl-4 text-[10.5px] leading-relaxed text-mute">
                             {entry.role ? <div>Role: {entry.role}</div> : null}
                             {entry.task ? <div className="text-bone-dim">Task: {entry.task}</div> : null}
                             {entry.error ? <div className="text-rose">{entry.error}</div> : null}
@@ -816,7 +816,7 @@ export function TeamView() {
                       );
                     })
                   ) : (
-                    <div className="py-5 text-center text-[10px] text-mute-2">
+                    <div className="py-5 text-center text-[11.5px] text-mute-2">
                       {opsLoading ? "Loading audit log…" : "No agent actions logged yet."}
                     </div>
                   )}
@@ -829,7 +829,7 @@ export function TeamView() {
                         value={scheduleAgent || agent?.id || ""}
                         onChange={(event) => setScheduleAgent(event.target.value)}
                         aria-label="Schedule agent"
-                        className="h-7 rounded-md border border-line bg-surface-2 px-1.5 text-[10.5px] text-bone-dim outline-none focus:border-brand/40"
+                        className="h-7 rounded-md border border-line bg-surface-2 px-1.5 text-[12px] text-bone-dim outline-none focus:border-brand/40"
                       >
                         {team.agents.map((item) => (
                           <option key={item.id} value={item.id}>
@@ -841,7 +841,7 @@ export function TeamView() {
                         value={scheduleEvery}
                         onChange={(event) => setScheduleEvery(Number(event.target.value))}
                         aria-label="Schedule interval"
-                        className="h-7 rounded-md border border-line bg-surface-2 px-1.5 text-[10.5px] text-bone-dim outline-none focus:border-brand/40"
+                        className="h-7 rounded-md border border-line bg-surface-2 px-1.5 text-[12px] text-bone-dim outline-none focus:border-brand/40"
                       >
                         {[
                           { value: 15, label: "Every 15 min" },
@@ -854,7 +854,7 @@ export function TeamView() {
                           </option>
                         ))}
                       </select>
-                      <label className="inline-flex items-center gap-1 text-[9.5px] text-mute-2">
+                      <label className="inline-flex items-center gap-1 text-[10.5px] text-mute-2">
                         <input
                           type="checkbox"
                           checked={scheduleWrites}
@@ -863,7 +863,7 @@ export function TeamView() {
                         />
                         writes
                       </label>
-                      <label className="inline-flex items-center gap-1 text-[9.5px] text-mute-2">
+                      <label className="inline-flex items-center gap-1 text-[10.5px] text-mute-2">
                         <input
                           type="checkbox"
                           checked={scheduleCommands}
@@ -891,7 +891,7 @@ export function TeamView() {
                         }}
                         maxLength={600}
                         placeholder="Recurring task, e.g. “tidy notes/ and write a summary”"
-                        className="h-7 min-w-0 flex-1 rounded-md border border-line bg-surface-2 px-2 text-[10.5px] text-bone outline-none placeholder:text-mute-2/60 focus:border-brand/40"
+                        className="h-7 min-w-0 flex-1 rounded-md border border-line bg-surface-2 px-2 text-[12px] text-bone outline-none placeholder:text-mute-2/60 focus:border-brand/40"
                       />
                       <button
                         onClick={() => {
@@ -906,14 +906,14 @@ export function TeamView() {
                           setScheduleTask("");
                         }}
                         disabled={!scheduleTask.trim() || team.agents.length === 0}
-                        className="inline-flex h-7 items-center gap-1.5 rounded-md bg-bone px-2.5 text-[10.5px] font-medium text-on-bone transition hover:bg-paper disabled:opacity-50"
+                        className="inline-flex h-7 items-center gap-1.5 rounded-md bg-bone px-2.5 text-[12px] font-medium text-on-bone transition hover:bg-paper disabled:opacity-50"
                       >
                         <Clock size={10} /> Schedule
                       </button>
                     </div>
                   </div>
-                  <p className="mt-1.5 text-[9.5px] leading-relaxed text-mute-2">
-                    Runs in the background while Constellation is open in a browser tab; each run appears in Recent
+                  <p className="mt-1.5 text-[10.5px] leading-relaxed text-mute-2">
+                    Runs in the background while Helix is open in a browser tab; each run appears in Recent
                     runs, the audit log and the snapshot history. Commands stay deny-listed but are not a sandbox.
                   </p>
                   <div className="mt-2 space-y-1">
@@ -941,7 +941,7 @@ export function TeamView() {
                               )}
                             />
                             <div className="min-w-0 flex-1">
-                              <div className="truncate text-[10.5px] text-bone-dim">{item.task}</div>
+                              <div className="truncate text-[12px] text-bone-dim">{item.task}</div>
                               <div className="truncate text-[9px] text-mute-2">
                                 {owner?.name ?? "missing agent"} · every{" "}
                                 {item.everyMinutes < 60 ? `${item.everyMinutes}m` : `${item.everyMinutes / 60}h`} ·{" "}
@@ -951,7 +951,7 @@ export function TeamView() {
                             </div>
                             <button
                               onClick={() => toggleSchedule(item.id)}
-                              className="rounded-md border border-line px-2 py-1 text-[9.5px] text-mute transition hover:border-overlay/20 hover:text-bone"
+                              className="rounded-md border border-line px-2 py-1 text-[10.5px] text-mute transition hover:border-overlay/20 hover:text-bone"
                             >
                               {item.enabled ? "Pause" : "Enable"}
                             </button>
@@ -966,7 +966,7 @@ export function TeamView() {
                         );
                       })
                     ) : (
-                      <div className="rounded-lg border border-dashed border-line-2 py-4 text-center text-[10px] text-mute-2">
+                      <div className="rounded-lg border border-dashed border-line-2 py-4 text-center text-[11.5px] text-mute-2">
                         No schedules yet. Add a recurring task above.
                       </div>
                     )}
@@ -977,7 +977,7 @@ export function TeamView() {
               )}
             </div>
 
-            <div className="mt-3 flex items-start gap-2 rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-[9.5px] leading-relaxed text-mute-2">
+            <div className="mt-3 flex items-start gap-2 rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-[10.5px] leading-relaxed text-mute-2">
               <ShieldAlert size={11} className="mt-0.5 shrink-0 text-amber" />
               <span>
                 Agents run on your machine with the permissions above. Files stay inside{" "}
@@ -988,7 +988,7 @@ export function TeamView() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 border-t border-line px-3 py-1.5 text-[9.5px] text-mute-2/70">
+        <div className="flex items-center gap-2 border-t border-line px-3 py-1.5 text-[10.5px] text-mute-2/70">
           <Lock size={9} />
           <span>local tools · approval-gated</span>
           <span className="ml-auto">{team.agents.length} agents · {team.runs.length} runs</span>
@@ -1052,21 +1052,21 @@ function TeamGithubPanel() {
 
   if (loading && !status) {
     return (
-      <div className="flex items-center justify-center gap-2 py-6 text-[10px] text-mute-2">
+      <div className="flex items-center justify-center gap-2 py-6 text-[11.5px] text-mute-2">
         <Loader2 size={11} className="animate-spin" /> Checking workspace git state…
       </div>
     );
   }
 
   if (error && !status) {
-    return <div className="p-2.5 text-[10px] text-rose">{error}</div>;
+    return <div className="p-2.5 text-[11.5px] text-rose">{error}</div>;
   }
 
   if (!status) return null;
 
   if (!status.available) {
     return (
-      <div className="p-2.5 text-[10px] leading-relaxed text-mute-2">
+      <div className="p-2.5 text-[11.5px] leading-relaxed text-mute-2">
         Git is not installed on this machine. Install Git, then refresh this tab to version and push the workspace.
       </div>
     );
@@ -1077,8 +1077,8 @@ function TeamGithubPanel() {
       <div className="p-2.5">
         <div className="rounded-lg border border-dashed border-line-2 px-3 py-4 text-center">
           <Github size={16} className="mx-auto text-mute-2" />
-          <p className="mt-2 text-[11px] font-medium text-bone-dim">Workspace is not a git repository yet</p>
-          <p className="mx-auto mt-1 max-w-md text-[10px] leading-relaxed text-mute-2">
+          <p className="mt-2 text-[12.5px] font-medium text-bone-dim">Workspace is not a git repository yet</p>
+          <p className="mx-auto mt-1 max-w-md text-[11.5px] leading-relaxed text-mute-2">
             Initialise git inside{" "}
             <code className="rounded bg-overlay/5 px-1 font-mono text-[9px]">{status.workspace}</code>, then connect
             a GitHub remote, commit agent changes and push a branch.
@@ -1086,13 +1086,13 @@ function TeamGithubPanel() {
           <button
             onClick={() => void run("init", () => api.githubInit(), "Repository initialised", "Branch main is ready. Connect a GitHub remote next.")}
             disabled={busy === "init"}
-            className="mt-3 inline-flex h-7 items-center gap-1.5 rounded-md bg-bone px-2.5 text-[10.5px] font-medium text-on-bone transition hover:bg-paper disabled:opacity-50"
+            className="mt-3 inline-flex h-7 items-center gap-1.5 rounded-md bg-bone px-2.5 text-[12px] font-medium text-on-bone transition hover:bg-paper disabled:opacity-50"
           >
             {busy === "init" ? <Loader2 size={10} className="animate-spin" /> : <GitBranch size={10} />}
             Initialise repository
           </button>
         </div>
-        {error ? <div className="mt-2 text-[10px] text-rose">{error}</div> : null}
+        {error ? <div className="mt-2 text-[11.5px] text-rose">{error}</div> : null}
       </div>
     );
   }
@@ -1106,13 +1106,13 @@ function TeamGithubPanel() {
     <div className="p-2.5">
       <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-surface-2 px-2.5 py-2">
         <GitBranch size={11} className="text-mute-2" />
-        <span className="font-mono text-[10.5px] text-bone-dim">{status.branch ?? "HEAD"}</span>
+        <span className="font-mono text-[12px] text-bone-dim">{status.branch ?? "HEAD"}</span>
         {githubLink ? (
           <a
             href={githubLink}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex min-w-0 items-center gap-1 truncate text-[9.5px] text-brand-soft hover:underline"
+            className="inline-flex min-w-0 items-center gap-1 truncate text-[10.5px] text-brand-soft hover:underline"
           >
             <Link2 size={9} className="shrink-0" />
             <span className="truncate">{status.remote?.replace(/^https:\/\/github\.com\//, "")}</span>
@@ -1120,9 +1120,9 @@ function TeamGithubPanel() {
         ) : status.remote ? (
           <span className="truncate font-mono text-[9px] text-mute-2">{status.remote}</span>
         ) : (
-          <span className="text-[9.5px] text-amber">no origin remote</span>
+          <span className="text-[10.5px] text-amber">no origin remote</span>
         )}
-        <span className="ml-auto inline-flex items-center gap-1 text-[9.5px] text-mute-2">
+        <span className="ml-auto inline-flex items-center gap-1 text-[10.5px] text-mute-2">
           {status.dirty.length ? (
             <span className="text-amber">{status.dirty.length} changed</span>
           ) : (
@@ -1144,7 +1144,7 @@ function TeamGithubPanel() {
       {status.dirty.length ? (
         <div className="scroll-thin mt-1.5 max-h-24 overflow-auto rounded-lg border border-line bg-surface-1 p-1.5">
           {status.dirty.slice(0, 20).map((entry) => (
-            <div key={`${entry.code}-${entry.path}`} className="flex items-center gap-2 px-1 py-0.5 text-[9.5px]">
+            <div key={`${entry.code}-${entry.path}`} className="flex items-center gap-2 px-1 py-0.5 text-[10.5px]">
               <span className="w-4 shrink-0 font-mono text-amber">{entry.code}</span>
               <span className="truncate font-mono text-mute">{entry.path}</span>
             </div>
@@ -1162,7 +1162,7 @@ function TeamGithubPanel() {
             onChange={(event) => setRemoteUrl(event.target.value)}
             placeholder="https://github.com/owner/repo.git"
             aria-label="GitHub remote URL"
-            className="h-7 min-w-0 flex-1 rounded-md border border-line bg-surface-2 px-2 text-[10px] text-bone outline-none placeholder:text-mute-2/60 focus:border-brand/40"
+            className="h-7 min-w-0 flex-1 rounded-md border border-line bg-surface-2 px-2 text-[11.5px] text-bone outline-none placeholder:text-mute-2/60 focus:border-brand/40"
           />
           <button
             onClick={() =>
@@ -1174,7 +1174,7 @@ function TeamGithubPanel() {
               )
             }
             disabled={!remoteUrl.trim() || busy === "remote"}
-            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-line bg-surface-3 px-2 text-[10px] text-bone-dim transition hover:text-bone disabled:opacity-40"
+            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-line bg-surface-3 px-2 text-[11.5px] text-bone-dim transition hover:text-bone disabled:opacity-40"
           >
             {busy === "remote" ? <Loader2 size={9} className="animate-spin" /> : <Link2 size={9} />}
             {status.remote ? "Update" : "Connect"}
@@ -1187,7 +1187,7 @@ function TeamGithubPanel() {
             placeholder="New branch, e.g. agent/cleanup"
             aria-label="New branch name"
             maxLength={80}
-            className="h-7 min-w-0 flex-1 rounded-md border border-line bg-surface-2 px-2 text-[10px] text-bone outline-none placeholder:text-mute-2/60 focus:border-brand/40"
+            className="h-7 min-w-0 flex-1 rounded-md border border-line bg-surface-2 px-2 text-[11.5px] text-bone outline-none placeholder:text-mute-2/60 focus:border-brand/40"
           />
           <button
             onClick={async () => {
@@ -1200,7 +1200,7 @@ function TeamGithubPanel() {
               if (ok) setBranchName("");
             }}
             disabled={!branchName.trim() || busy === "branch"}
-            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-line bg-surface-3 px-2 text-[10px] text-bone-dim transition hover:text-bone disabled:opacity-40"
+            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-line bg-surface-3 px-2 text-[11.5px] text-bone-dim transition hover:text-bone disabled:opacity-40"
           >
             {busy === "branch" ? <Loader2 size={9} className="animate-spin" /> : <GitBranch size={9} />}
             Branch
@@ -1228,9 +1228,9 @@ function TeamGithubPanel() {
           maxLength={500}
           placeholder="Commit message, e.g. “Agent: tidy notes”"
           aria-label="Commit message"
-          className="h-7 min-w-[160px] flex-1 rounded-md border border-line bg-surface-2 px-2 text-[10.5px] text-bone outline-none placeholder:text-mute-2/60 focus:border-brand/40"
+          className="h-7 min-w-[160px] flex-1 rounded-md border border-line bg-surface-2 px-2 text-[12px] text-bone outline-none placeholder:text-mute-2/60 focus:border-brand/40"
         />
-        <label className="inline-flex items-center gap-1 text-[9.5px] text-mute-2">
+        <label className="inline-flex items-center gap-1 text-[10.5px] text-mute-2">
           <input
             type="checkbox"
             checked={push}
@@ -1251,13 +1251,13 @@ function TeamGithubPanel() {
             })
           }
           disabled={!message.trim() || busy === "commit"}
-          className="inline-flex h-7 items-center gap-1.5 rounded-md bg-bone px-2.5 text-[10.5px] font-medium text-on-bone transition hover:bg-paper disabled:opacity-40"
+          className="inline-flex h-7 items-center gap-1.5 rounded-md bg-bone px-2.5 text-[12px] font-medium text-on-bone transition hover:bg-paper disabled:opacity-40"
         >
           {busy === "commit" ? <Loader2 size={10} className="animate-spin" /> : <Upload size={10} />}
           {push ? "Commit & push" : "Commit"}
         </button>
       </div>
-      {error ? <div className="mt-1.5 text-[10px] text-rose">{error}</div> : null}
+      {error ? <div className="mt-1.5 text-[11.5px] text-rose">{error}</div> : null}
 
       <div className="mt-2">
         <div className="mb-1 flex items-center justify-between text-[9px] uppercase tracking-[0.14em] text-mute-2">
@@ -1267,7 +1267,7 @@ function TeamGithubPanel() {
         <div className="space-y-0.5">
           {status.commits.length ? (
             status.commits.map((commit) => (
-              <div key={commit.hash} className="flex items-center gap-2 rounded-md px-1 py-0.5 text-[10px]">
+              <div key={commit.hash} className="flex items-center gap-2 rounded-md px-1 py-0.5 text-[11.5px]">
                 <span className="shrink-0 font-mono text-[9px] text-brand-soft">{commit.hash}</span>
                 <span className="min-w-0 flex-1 truncate text-bone-dim">{commit.subject}</span>
                 <span className="shrink-0 text-[9px] text-mute-2">
@@ -1276,7 +1276,7 @@ function TeamGithubPanel() {
               </div>
             ))
           ) : (
-            <div className="rounded-lg border border-dashed border-line-2 py-3 text-center text-[10px] text-mute-2">
+            <div className="rounded-lg border border-dashed border-line-2 py-3 text-center text-[11.5px] text-mute-2">
               No commits yet. Write a message and commit the workspace.
             </div>
           )}

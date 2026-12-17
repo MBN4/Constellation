@@ -75,18 +75,17 @@ export function PlaygroundView() {
                 Playground
               </h1>
               <p className="mt-1 max-w-xl text-[12.5px] leading-relaxed text-mute">
-                One prompt, three models, run in parallel. Every column reads this thread's full context —
-                keep the answer you prefer and it becomes the next turn in the transcript.
+                Compare replies side by side, then pick one to continue the conversation.
               </p>
             </div>
             <div className="flex items-center gap-2 pb-0.5">
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-3 px-2 py-1 text-[10px] text-mute">
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-3 px-2 py-1 text-[11.5px] text-mute">
                 <Columns3 size={11} className="text-brand-soft" />
                 {columns.length} columns
               </span>
               <span
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[10px]",
+                  "inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11.5px]",
                   playground.running
                     ? "border-sky/25 bg-sky/[0.07] text-sky"
                     : finished
@@ -110,20 +109,20 @@ export function PlaygroundView() {
               <GitCompareArrows size={12} />
             </span>
             <div className="min-w-0">
-              <div className="text-[11.5px] font-medium text-bone-dim">
+              <div className="text-[13px] font-medium text-bone-dim">
                 {conversation ? "Same thread context" : "No thread context yet"}
               </div>
-              <div className="truncate text-[10px] text-mute-2">
+              <div className="truncate text-[11.5px] text-mute-2">
                 {conversation ? truncate(conversation.title, 64) : "Your first prompt starts a thread and every column shares it"}
               </div>
             </div>
-            <div className="ml-auto flex items-center gap-3 text-[10px] text-mute-2">
+            <div className="ml-auto flex items-center gap-3 text-[11.5px] text-mute-2">
               {turns ? <span>{turns} turns</span> : null}
               {tokens ? <span>~{formatTokens(tokens)} tok</span> : null}
               {conversation ? (
                 <button
                   onClick={() => setSurface("chat")}
-                  className="rounded-md border border-line px-2 py-1 text-[10px] text-mute transition-colors hover:border-overlay/15 hover:text-bone-dim"
+                  className="rounded-md border border-line px-2 py-1 text-[11.5px] text-mute transition-colors hover:border-overlay/15 hover:text-bone-dim"
                 >
                   Open thread
                 </button>
@@ -180,20 +179,20 @@ export function PlaygroundView() {
                   <div className="scroll-thin flex-1 overflow-y-auto px-3.5 py-3">
                     {status === "limited" ? (
                       <div className="rounded-xl border border-amber/25 bg-amber/[0.05] p-3">
-                        <div className="flex items-center gap-1.5 text-[11px] font-medium text-amber">
+                        <div className="flex items-center gap-1.5 text-[12.5px] font-medium text-amber">
                           <TriangleAlert size={12} /> {model?.name ?? "This model"} is cooling down
                         </div>
-                        <p className="mt-1.5 text-[10.5px] leading-relaxed text-amber/70">
+                        <p className="mt-1.5 text-[12px] leading-relaxed text-amber/70">
                           {result?.error ?? "Free quota reached."}
                         </p>
-                        <div className="mt-2.5 flex items-center gap-2 text-[11px] text-bone-dim">
+                        <div className="mt-2.5 flex items-center gap-2 text-[12.5px] text-bone-dim">
                           <span className="h-1.5 w-1.5 rounded-full bg-amber" />
                           resets in <Countdown until={result?.resetAt ?? Date.now()} />
                         </div>
                         {result?.alternative ? (
                           <button
                             onClick={() => useAlternative(key)}
-                            className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-overlay/15 bg-overlay/6 px-2.5 py-1.5 text-[10.5px] font-medium text-bone transition-colors hover:bg-overlay/10"
+                            className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-overlay/15 bg-overlay/6 px-2.5 py-1.5 text-[12px] font-medium text-bone transition-colors hover:bg-overlay/10"
                           >
                             Swap to {result.alternative.name}
                           </button>
@@ -202,11 +201,11 @@ export function PlaygroundView() {
                     ) : result?.text ? (
                       <Markdown content={result.text} />
                     ) : status === "error" ? (
-                      <div className="rounded-xl border border-rose/25 bg-rose/[0.05] p-3 text-[11px] leading-relaxed text-rose/85">
+                      <div className="rounded-xl border border-rose/25 bg-rose/[0.05] p-3 text-[12.5px] leading-relaxed text-rose/85">
                         {result?.error ?? "This column failed."}
                       </div>
                     ) : status === "streaming" ? (
-                      <div className="flex items-center gap-1.5 pt-1 text-[11px] text-mute-2">
+                      <div className="flex items-center gap-1.5 pt-1 text-[12.5px] text-mute-2">
                         <span className="typing-dots">
                           <span /><span /><span />
                         </span>
@@ -218,10 +217,10 @@ export function PlaygroundView() {
                           <div className="flex items-center gap-2">
                             {model ? <ProviderMark provider={model.provider} size="sm" /> : null}
                             <div>
-                              <div className="text-[11.5px] font-medium text-bone-dim">
+                              <div className="text-[13px] font-medium text-bone-dim">
                                 {model?.name ?? "Pick a model"}
                               </div>
-                              <div className="text-[9.5px] text-mute-2">
+                              <div className="text-[10.5px] text-mute-2">
                                 {model?.provider} · {model ? formatTokens(model.contextWindow) : "—"} ctx
                                 {model?.free ? " · free" : ""}
                               </div>
@@ -235,7 +234,7 @@ export function PlaygroundView() {
                             ].map((meter) => (
                               <div key={meter.label}>
                                 <div className="flex items-baseline justify-between">
-                                  <span className="font-mono text-[8.5px] uppercase tracking-[0.14em] text-mute-2">
+                                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-mute-2">
                                     {meter.label}
                                   </span>
                                   <span className="font-mono text-[9px] tabular-nums text-mute">
@@ -254,24 +253,24 @@ export function PlaygroundView() {
 
                           <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line">
                             <div className="bg-surface-2 px-2 py-1.5">
-                              <div className="font-mono text-[8.5px] uppercase tracking-[0.12em] text-mute-2">
+                              <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-mute-2">
                                 context
                               </div>
-                              <div className="mt-0.5 text-[10.5px] text-bone-dim">
+                              <div className="mt-0.5 text-[12px] text-bone-dim">
                                 {model ? formatTokens(model.contextWindow) : "—"}
                               </div>
                             </div>
                             <div className="bg-surface-2 px-2 py-1.5">
-                              <div className="font-mono text-[8.5px] uppercase tracking-[0.12em] text-mute-2">
+                              <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-mute-2">
                                 quota
                               </div>
-                              <div className="mt-0.5 text-[10.5px] text-bone-dim">
+                              <div className="mt-0.5 text-[12px] text-bone-dim">
                                 {model?.free ? "free tier" : "paid key"}
                               </div>
                             </div>
                           </div>
                         </div>
-                        <p className="mt-5 text-[10px] leading-relaxed text-mute-2">
+                        <p className="mt-5 text-[11.5px] leading-relaxed text-mute-2">
                           Runs this prompt against the same transcript the chat uses. Nothing is written
                           back until you keep an answer.
                         </p>
@@ -311,7 +310,7 @@ export function PlaygroundView() {
                         onClick={() => void keep(key)}
                         disabled={!result?.text || status !== "done"}
                         className={cn(
-                          "rounded-md px-2 py-1 text-[9.5px] font-medium transition-colors",
+                          "rounded-md px-2 py-1 text-[10.5px] font-medium transition-colors",
                           result?.text && status === "done"
                             ? "bg-overlay/7 text-bone hover:bg-overlay/12"
                             : "text-mute-2/60",
@@ -333,8 +332,8 @@ export function PlaygroundView() {
                 <Crown size={12} />
               </span>
               <div className="min-w-0">
-                <div className="text-[11.5px] font-medium text-bone-dim">Council</div>
-                <div className="truncate text-[9.5px] text-mute-2">
+                <div className="text-[13px] font-medium text-bone-dim">Council</div>
+                <div className="truncate text-[10.5px] text-mute-2">
                   {synthesis.demo
                     ? "local synthesis · no judge model connected"
                     : synthesis.modelName
@@ -355,25 +354,25 @@ export function PlaygroundView() {
 
             <div className="px-3.5 py-3">
               {synthesis.limit ? (
-                <div className="rounded-xl border border-amber/25 bg-amber/[0.05] p-3 text-[10.5px] leading-relaxed text-amber/80">
+                <div className="rounded-xl border border-amber/25 bg-amber/[0.05] p-3 text-[12px] leading-relaxed text-amber/80">
                   {synthesis.limit.message}. The judge becomes available again in{" "}
                   <Countdown until={synthesis.limit.resetAt} />.
                 </div>
               ) : synthesis.error ? (
-                <div className="rounded-xl border border-rose/25 bg-rose/[0.05] p-3 text-[11px] leading-relaxed text-rose/85">
+                <div className="rounded-xl border border-rose/25 bg-rose/[0.05] p-3 text-[12.5px] leading-relaxed text-rose/85">
                   {synthesis.error}
                 </div>
               ) : synthesis.text ? (
                 <Markdown content={synthesis.text} />
               ) : synthesis.running ? (
-                <div className="flex items-center gap-1.5 py-1 text-[11px] text-mute-2">
+                <div className="flex items-center gap-1.5 py-1 text-[12.5px] text-mute-2">
                   <span className="typing-dots">
                     <span /><span /><span />
                   </span>
                   reading every finished column…
                 </div>
               ) : (
-                <p className="text-[10.5px] leading-relaxed text-mute-2">
+                <p className="text-[12px] leading-relaxed text-mute-2">
                   {finished >= 2
                     ? `${finished} columns finished. A judge reads them all and writes one answer that keeps the strongest points and settles the disagreements.`
                     : "Finish at least two columns, then merge them into a single answer."}
@@ -391,7 +390,7 @@ export function PlaygroundView() {
                 {synthesis.running ? (
                   <button
                     onClick={stopCouncil}
-                    className="inline-flex items-center gap-1 rounded-md border border-overlay/15 bg-overlay/6 px-2 py-1 text-[9.5px] font-medium text-bone transition-colors hover:bg-overlay/10"
+                    className="inline-flex items-center gap-1 rounded-md border border-overlay/15 bg-overlay/6 px-2 py-1 text-[10.5px] font-medium text-bone transition-colors hover:bg-overlay/10"
                   >
                     <Square size={9} fill="currentColor" /> Stop
                   </button>
@@ -400,7 +399,7 @@ export function PlaygroundView() {
                     onClick={() => void runCouncil()}
                     disabled={finished < 2}
                     className={cn(
-                      "inline-flex items-center gap-1 rounded-md px-2 py-1 text-[9.5px] font-medium transition-colors",
+                      "inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10.5px] font-medium transition-colors",
                       finished >= 2
                         ? "bg-bone text-on-bone hover:bg-paper"
                         : "cursor-not-allowed text-mute-2/60",
@@ -413,7 +412,7 @@ export function PlaygroundView() {
                 {synthesis.text && !synthesis.running ? (
                   <button
                     onClick={() => void keepCouncil()}
-                    className="inline-flex items-center gap-1 rounded-md bg-overlay/7 px-2 py-1 text-[9.5px] font-medium text-bone transition-colors hover:bg-overlay/12"
+                    className="inline-flex items-center gap-1 rounded-md bg-overlay/7 px-2 py-1 text-[10.5px] font-medium text-bone transition-colors hover:bg-overlay/12"
                     title="Append the synthesis to the thread"
                   >
                     <Check size={9} /> Keep in thread
@@ -425,7 +424,7 @@ export function PlaygroundView() {
 
           {!playground.prompt && !playground.running ? (
             <div className="mt-4 flex flex-wrap items-center gap-1.5">
-              <span className="text-[9.5px] font-semibold tracking-[0.16em] text-mute-2 uppercase">Try</span>
+              <span className="text-[10.5px] font-semibold tracking-[0.16em] text-mute-2 uppercase">Try</span>
               {PROMPT_IDEAS.map((idea) => (
                 <button
                   key={idea}
@@ -433,7 +432,7 @@ export function PlaygroundView() {
                     setPrompt(idea);
                     textareaRef.current?.focus();
                   }}
-                  className="rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-left text-[10.5px] text-mute transition-colors hover:border-overlay/15 hover:text-bone-dim"
+                  className="rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-left text-[12px] text-mute transition-colors hover:border-overlay/15 hover:text-bone-dim"
                 >
                   {truncate(idea, 52)}
                 </button>
@@ -498,7 +497,7 @@ export function PlaygroundView() {
               )}
             </div>
           </div>
-          <div className="mt-1.5 flex items-center justify-between gap-3 text-[9.5px] text-mute-2">
+          <div className="mt-1.5 flex items-center justify-between gap-3 text-[10.5px] text-mute-2">
             <span>parallel run · independent limits · shared transcript</span>
             <span className="truncate">
               {conversation ? `Context: ${truncate(conversation.title, 48)}` : "Context: a new thread will be created"}

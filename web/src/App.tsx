@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { AlertTriangle, ArrowRight, LockKeyhole, RefreshCw, WifiOff } from "lucide-react";
 import { useApp } from "@/lib/store";
@@ -25,17 +25,38 @@ const CommandPalette = lazy(() => import("./components/CommandPalette").then((m)
 const CanvasPane = lazy(() => import("./components/CanvasPane").then((m) => ({ default: m.CanvasPane })));
 const Panels = lazy(() => import("./components/Panels").then((m) => ({ default: m.Panels })));
 
+const workspaceNames = {
+  chat: "Chat", playground: "Playground", builder: "App Builder", forge: "Forge", team: "Agent team",
+};
+
+function useLoadingScreen(surface: keyof typeof workspaceNames, booted: boolean, quiet: boolean) {
+  const first = useRef(true);
+  useLayoutEffect(() => {
+    if (!booted) return;
+    const overlay = document.getElementById("helix-loader")!;
+    const reduced = quiet || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const initial = first.current;
+    overlay.toggleAttribute("data-quiet", reduced);
+    const workspace = document.getElementById("main-workspace");
+    if (workspace && !initial) {
+      const rect = workspace.getBoundingClientRect();
+      overlay.style.left = rect.left + "px";
+      overlay.style.right = (window.innerWidth - rect.right) + "px";
+    }
+    overlay.toggleAttribute("data-page", !initial);
+    overlay.querySelector("small")!.textContent = initial ? "Starting workspace" : workspaceNames[surface];
+    overlay.toggleAttribute("data-ready", reduced);
+    const delay = initial ? Math.max(300, 1450 - performance.now()) : 310;
+    const timer = window.setTimeout(() => {
+      overlay.setAttribute("data-ready", "");
+      first.current = false;
+    }, reduced ? 0 : delay);
+    return () => window.clearTimeout(timer);
+  }, [surface, booted, quiet]);
+}
+
 function SurfaceFallback() {
-  return (
-    <div className="grid min-h-0 flex-1 place-items-center">
-      <div className="flex items-center gap-2 text-[10.5px] text-mute-2">
-        <span className="typing-dots">
-          <span /><span /><span />
-        </span>
-        loading workspace
-      </div>
-    </div>
-  );
+  return <div className="grid flex-1 place-items-center text-sm text-mute" role="status">Loading workspace…</div>;
 }
 
 function LockScreen() {
@@ -64,13 +85,13 @@ function LockScreen() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
         className="glass relative z-10 w-full max-w-sm rounded-2xl p-6"
-        aria-label="Unlock Constellation"
+        aria-label="Unlock Helix"
       >
         <div className="flex items-center gap-3">
           <Logo size={30} />
           <div>
             <h1 className="font-display text-[15px] font-semibold tracking-[-0.01em] text-zinc-100">
-              Constellation is locked
+              Helix is locked
             </h1>
             <p className="mt-0.5 text-[10.5px] text-zinc-500">
               Enter the local passcode to open your threads and keys.
@@ -342,34 +363,8 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [newChat, setModal, setSurface]);
 
-  if (!booted) {
-    return (
-      <div className="relative grid h-screen place-items-center overflow-hidden bg-surface-0">
-        <Aurora />
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          className="relative z-10 flex flex-col items-center gap-6"
-        >
-          <motion.div
-            animate={{ scale: [0.96, 1.03, 0.96] }}
-            transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut" }}
-          >
-            <Logo size={62} />
-          </motion.div>
-          <div className="text-center">
-            <div className="font-display text-[13px] font-medium tracking-[-0.01em] text-zinc-200">
-              Waking the constellation
-            </div>
-            <div className="mt-1.5 text-[9.5px] uppercase tracking-[0.24em] text-zinc-600">
-              discovering free models
-            </div>
-          </div>
-        </motion.div>
-      </div>
-    );
-  }
+  useLoadingScreen(surface, booted || !!fatal || locked, settings.reduceMotion);
+  if (!booted && !fatal && !locked) return null;
 
   if (locked) return <LockScreen />;
 
@@ -408,9 +403,9 @@ export default function App() {
       >
         Skip to workspace
       </a>
-      <Aurora />
       <Sidebar />
-      <main id="main-workspace" tabIndex={-1} className="relative z-10 flex h-full min-w-0 flex-1 flex-col outline-none">
+      <main id="main-workspace" tabIndex={-1} className="relative z-10 flex min-w-0 flex-1 flex-col outline-none">
+        <Aurora />
         {!online || serverDown ? (
           <div className="flex shrink-0 items-center gap-1.5 border-b border-amber/25 bg-amber/[0.08] px-3 py-1.5 text-[10.5px] text-amber">
             <WifiOff size={11} className="shrink-0" />
@@ -428,7 +423,7 @@ export default function App() {
         >
           {surface === "chat" ? (
             <div className="flex min-h-0 min-w-0 flex-1">
-              <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+              <div className="chat-column flex min-h-0 min-w-0 flex-1 flex-col">
                 <ChatView />
                 <Composer />
               </div>

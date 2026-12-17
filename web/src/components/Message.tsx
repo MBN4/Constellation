@@ -134,7 +134,7 @@ export const Message = memo(function Message({
               </div>
             </div>
           ) : (
-            <div className="group/user relative rounded-2xl rounded-br-md bg-bone px-4 py-2.5 text-[0.9375rem] leading-relaxed text-on-bone shadow-[0_14px_40px_-26px_rgba(0,0,0,0.9)]">
+            <div className="group/user outgoing relative rounded-2xl rounded-br-md px-4 py-2.5 text-[0.9375rem] leading-relaxed text-bone shadow-[0_14px_40px_-26px_rgba(0,0,0,0.9)]">
               <div className="whitespace-pre-wrap break-words">{message.content}</div>
             </div>
           )}
@@ -168,7 +168,7 @@ export const Message = memo(function Message({
       initial={{ opacity: 0, y: 12, filter: "blur(4px)" }}
       animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
       transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-      className="group/message"
+      className="group/message response"
     >
       <div className="flex gap-3">
         <div className="pt-0.5">
@@ -183,8 +183,8 @@ export const Message = memo(function Message({
 
         <div className="min-w-0 flex-1">
           <div className="mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="text-[13px] font-medium text-zinc-100">
-              {model?.name ?? (message.modelKey === "preview" ? "Constellation preview" : "Assistant")}
+            <span className="text-[15px] font-semibold text-zinc-100">
+              {model?.name ?? (message.modelKey === "preview" ? "Helix preview" : "Assistant")}
             </span>
             {model ? (
               <>

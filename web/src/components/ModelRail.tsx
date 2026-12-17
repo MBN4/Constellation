@@ -153,8 +153,8 @@ export function ModelRail() {
                     {providers.some((p) => p.usable)
                       ? conversation
                         ? "No alternatives with quota left right now. Add another key to widen the pool."
-                        : "Start a thread and Constellation will rank the best model for it."
-                      : "No keys connected yet. Add one and Constellation ranks live alternatives for every thread."}
+                        : "Start a thread and Helix will rank the best model for it."
+                      : "No keys connected yet. Add one and Helix ranks live alternatives for every thread."}
                   </p>
                   {!providers.some((p) => p.usable) ? (
                     <button

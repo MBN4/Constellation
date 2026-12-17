@@ -140,7 +140,7 @@ export function Sidebar() {
       <aside
         style={{ width: isDesktop ? (collapsed ? 68 : sidebarWidth) : Math.min(344, sidebarWidth) }}
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex shrink-0 flex-col border-r border-line bg-surface-1 transition-[width,transform] duration-[240ms] ease-out lg:static lg:z-0 lg:translate-x-0",
+          "workspace-menu fixed inset-y-0 left-0 z-50 flex shrink-0 flex-col border-r border-line bg-surface-1 transition-[width,transform] duration-[240ms] ease-out lg:static lg:z-0 lg:translate-x-0",
           dragging && "transition-none",
           sidebarOpen ? "max-lg:translate-x-0" : "max-lg:-translate-x-full",
         )}
@@ -148,19 +148,16 @@ export function Sidebar() {
         {/* Header */}
         <div
           className={cn(
-            "flex items-center gap-2.5 pb-4 pt-4",
+            "flex items-center gap-2.5 py-5",
             collapsed ? "justify-center px-0" : "px-4",
           )}
         >
-          <Logo size={28} />
+          <Logo size={34} />
           {collapsed ? null : (
             <>
               <div className="min-w-0 flex-1">
-                <div className="font-display text-[13px] font-semibold tracking-[-0.02em] text-bone">
-                  Constellation
-                </div>
-                <div className="text-[9.5px] uppercase tracking-[0.16em] text-mute-2">
-                  unified free ai
+                <div className="font-display text-[22px] font-semibold tracking-[-0.02em] text-bone">
+                  Helix
                 </div>
               </div>
             </>
@@ -183,8 +180,8 @@ export function Sidebar() {
                 setSurface("chat");
               }}
               aria-label="New thread"
-              title="New thread ⌘⇧O"
-              className="mx-auto grid h-9 w-9 place-items-center rounded-[10px] bg-bone text-on-bone transition-colors hover:bg-paper"
+              title="New thread Ctrl O"
+              className="mx-auto grid h-9 w-9 place-items-center rounded-[10px] new-thread bg-bone text-on-bone transition-colors hover:bg-paper"
             >
               <Plus size={15} strokeWidth={2.6} />
             </button>
@@ -195,12 +192,12 @@ export function Sidebar() {
                 setSurface("chat");
               }}
               whileTap={{ scale: 0.985 }}
-              className="group flex w-full items-center gap-2 rounded-[10px] bg-bone px-3 py-[7px] text-[12px] font-semibold text-on-bone shadow-[0_10px_28px_-18px_rgba(0,0,0,0.9)] transition-colors hover:bg-paper"
+              className="group flex w-full items-center gap-2 rounded-[10px] new-thread bg-bone px-3 py-[7px] text-[12px] font-semibold text-on-bone shadow-[0_10px_28px_-18px_rgba(0,0,0,0.9)] transition-colors hover:bg-paper"
             >
               <Plus size={13.5} strokeWidth={2.6} />
               New thread
-              <span className="ml-auto rounded-[5px] border border-on-bone/15 px-1 py-px text-[9px] font-medium text-on-bone/45">
-                ⌘⇧O
+              <span className="ml-auto rounded-[5px] border border-on-bone/15 px-1 py-px text-[11px] font-medium text-on-bone/45">
+                Ctrl O
               </span>
             </motion.button>
           )}
@@ -221,7 +218,6 @@ export function Sidebar() {
                 <span className="text-[9.5px] font-semibold uppercase tracking-[0.18em] text-mute-2">
                   Workspace
                 </span>
-                <span className="text-[9px] text-mute-2/70">shared context</span>
               </>
             )}
           </div>
@@ -240,9 +236,9 @@ export function Sidebar() {
                     "group relative flex items-center transition-colors",
                     collapsed
                       ? "h-9 w-9 justify-center rounded-[9px]"
-                      : "h-[34px] w-full gap-2.5 rounded-lg pl-2.5 pr-2 text-left text-[12.5px]",
+                      : "h-[42px] w-full gap-3 rounded-lg pl-2.5 pr-2 text-left text-[14px]",
                     active
-                      ? "bg-overlay/[5.5%] font-medium text-bone"
+                      ? "bg-brand/10 font-medium text-brand"
                       : "text-mute hover:bg-overlay/[3%] hover:text-bone-dim",
                   )}
                 >
@@ -257,7 +253,7 @@ export function Sidebar() {
                     />
                   ) : null}
                   <Icon
-                    size={collapsed ? 15.5 : 14.5}
+                    size={17}
                     className={cn(
                       "shrink-0 transition-colors",
                       active ? "text-brand-soft" : "text-mute-2 group-hover:text-mute",
@@ -266,15 +262,9 @@ export function Sidebar() {
                   {collapsed ? null : (
                     <>
                       <span className="flex-1">{item.label}</span>
-                      {item.id !== "chat" && conversation ? (
-                        <span
-                          className="h-1 w-1 rounded-full bg-mint/70"
-                          title="Uses this thread's context"
-                        />
-                      ) : null}
                       <span
                         className={cn(
-                          "font-mono text-[9px] transition-opacity",
+                          "font-mono text-[11px] transition-opacity",
                           active ? "text-mute-2" : "text-mute-2 opacity-0 group-hover:opacity-100",
                         )}
                       >
@@ -313,15 +303,15 @@ export function Sidebar() {
                     setModal("palette");
                   }
                 }}
-                placeholder="Search threads · ↵ for all"
-                className="w-full bg-transparent text-[11.5px] text-bone-dim placeholder:text-mute-2 focus:outline-none"
+                placeholder="Search threads"
+                className="w-full bg-transparent text-[13px] text-bone-dim placeholder:text-mute-2 focus:outline-none"
               />
               {query ? (
                 <button onClick={() => setQuery("")} className="text-mute-2 hover:text-bone-dim">
                   <X size={11} />
                 </button>
               ) : (
-                <span className="shrink-0 font-mono text-[9px] text-mute-2/60">/</span>
+                <span className="shrink-0 font-mono text-[11px] text-mute-2/60">/</span>
               )}
             </div>
           </div>
@@ -357,7 +347,7 @@ export function Sidebar() {
             <div
               className={cn(
                 "mt-6 text-center text-[11px] leading-relaxed text-mute-2",
-                collapsed ? "px-1 text-[10px]" : "px-3",
+                collapsed ? "px-1 text-[12px]" : "px-3",
               )}
             >
               {conversations.length === 0 ? (
@@ -432,13 +422,13 @@ export function Sidebar() {
                     <div className="min-w-0 flex-1">
                       <div
                         className={cn(
-                          "truncate text-[11.5px] leading-snug",
+                          "truncate text-[13px] leading-snug",
                           active ? "text-bone" : "text-bone-dim/90",
                         )}
                       >
                         {item.title}
                       </div>
-                      <div className="mt-[2px] flex items-center gap-1 text-[9px] text-mute-2">
+                      <div className="mt-[2px] flex items-center gap-1 text-[11px] text-mute-2">
                         <span>{relativeTime(item.updatedAt)}</span>
                         {item.brief ? (
                           <>
@@ -454,7 +444,7 @@ export function Sidebar() {
                         ) : null}
                       </div>
                       {item.preview && active && item.preview !== item.title ? (
-                        <div className="mt-1 line-clamp-1 text-[9px] leading-relaxed text-mute-2">
+                        <div className="mt-1 line-clamp-1 text-[11px] leading-relaxed text-mute-2">
                           {truncate(item.preview, 46)}
                         </div>
                       ) : null}
@@ -550,7 +540,7 @@ export function Sidebar() {
                       ? `${usable.length} provider${usable.length > 1 ? "s" : ""} live`
                       : "Preview mode"}
                   </div>
-                  <div className="text-[9px] text-mute-2">
+                  <div className="text-[11px] text-mute-2">
                     {freeModels} free models · {providers.length} providers
                   </div>
                 </div>
@@ -560,22 +550,18 @@ export function Sidebar() {
               <div className="grid grid-cols-2 gap-1.5">
                 <button
                   onClick={() => setModal("models")}
-                  className="flex items-center justify-center gap-1.5 rounded-lg border border-line bg-surface-3 px-2 py-[7px] text-[10px] text-mute transition-colors hover:border-overlay/15 hover:text-bone"
+                  className="flex items-center justify-center gap-1.5 rounded-lg border border-line bg-surface-3 px-2 py-[7px] text-[12px] text-mute transition-colors hover:border-overlay/15 hover:text-bone"
                 >
-                  <Layers size={11} /> Models
+                  <Layers size={15} /> Models
                 </button>
                 <button
                   onClick={() => setModal("settings")}
-                  className="flex items-center justify-center gap-1.5 rounded-lg border border-line bg-surface-3 px-2 py-[7px] text-[10px] text-mute transition-colors hover:border-overlay/15 hover:text-bone"
+                  className="flex items-center justify-center gap-1.5 rounded-lg border border-line bg-surface-3 px-2 py-[7px] text-[12px] text-mute transition-colors hover:border-overlay/15 hover:text-bone"
                 >
-                  <Settings2 size={11} /> Settings
+                  <Settings2 size={15} /> Settings
                 </button>
               </div>
 
-              <div className="mt-2 flex items-center justify-center gap-1 text-[8.5px] text-mute-2/70">
-                <span className="h-1 w-1 rounded-full bg-mint/60" />
-                keys encrypted locally · never synced
-              </div>
             </>
           )}
         </div>

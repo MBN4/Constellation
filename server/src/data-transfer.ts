@@ -11,7 +11,7 @@ const MAX_MESSAGE_CHARS = 120_000;
 /** Whole-library JSON backup: conversations and non-secret settings. Keys never leave the machine. */
 export function handleExportData(_req: Request, res: Response): void {
   const conversations = store.listConversations();
-  res.setHeader("Content-Disposition", `attachment; filename="constellation-backup-${new Date().toISOString().slice(0, 10)}.json"`);
+  res.setHeader("Content-Disposition", `attachment; filename="helix-backup-${new Date().toISOString().slice(0, 10)}.json"`);
   res.json({
     format: "constellation.backup.v1",
     exportedAt: Date.now(),
@@ -45,7 +45,7 @@ function cleanMessages(raw: unknown): ChatMessage[] {
   return out;
 }
 
-/** Parse a Markdown transcript using "## You" / "## Assistant" headings (Constellation's own export). */
+/** Parse a Markdown transcript using "## You" / "## Assistant" headings (Helix's own export). */
 export function parseMarkdownTranscript(markdown: string): { title: string; messages: ChatMessage[] } {
   const messages: ChatMessage[] = [];
   let title = "";
@@ -132,7 +132,7 @@ export function handleImportData(req: Request, res: Response): void {
           ? [body]
           : null;
     if (!list) {
-      res.status(400).json({ error: "Nothing to import. Provide a Constellation backup JSON or a Markdown transcript." });
+      res.status(400).json({ error: "Nothing to import. Provide a Helix backup JSON or a Markdown transcript." });
       return;
     }
     for (const item of list.slice(0, MAX_IMPORT)) {

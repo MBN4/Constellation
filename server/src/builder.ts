@@ -10,7 +10,7 @@ import type { Conversation, ModelDef } from "./types.js";
 const MAX_BRIEF = 6_000;
 const MAX_OUTPUT = 12_000;
 
-const BUILDER_SYSTEM = `You are the build engine inside Constellation's App Builder.
+const BUILDER_SYSTEM = `You are the build engine inside Helix's App Builder.
 Turn the user's brief — and the conversation context — into a single working application.
 
 Hard rules:
@@ -161,7 +161,7 @@ function demoApp(brief: string): string {
     </section>
 
     <footer>
-      <span>Built with Constellation · scripted preview</span>
+      <span>Built with Helix · scripted preview</span>
       <span>Connect a provider key for a real build</span>
     </footer>
   </div>

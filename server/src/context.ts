@@ -3,7 +3,7 @@ import type { ChatMessage, Conversation, ModelDef } from "./types.js";
 import { registry } from "./registry.js";
 import { store } from "./store.js";
 
-export const SYSTEM_PROMPT = `You are an assistant inside Constellation — a workspace that routes one continuous conversation across many different models.
+export const SYSTEM_PROMPT = `You are an assistant inside Helix — a workspace that routes one continuous conversation across many different models.
 
 Rules of the room:
 - You share the full transcript with every other model in this thread. Never claim to be the only assistant, and never reset the conversation.

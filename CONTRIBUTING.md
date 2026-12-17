@@ -1,6 +1,6 @@
-# Contributing to Constellation
+# Contributing to Helix
 
-Thanks for helping improve Constellation. It is a local-first, single-process app: an Express 5 API
+Thanks for helping improve Helix. It is a local-first, single-process app: an Express 5 API
 served on the same port as the Vite + React UI. Everything lives under `server/` and `web/`.
 
 ## Development setup
@@ -9,8 +9,8 @@ Requirements: **Node.js 22+** (recommended; SQLite FTS5 search uses the built-in
 module and falls back to substring search on older runtimes) and npm.
 
 ```bash
-git clone https://github.com/MBN4/Constellation.git
-cd Constellation
+git clone https://github.com/MBN4/Constellation.git Helix
+cd Helix
 npm install
 npm run dev        # http://localhost:8787
 ```
