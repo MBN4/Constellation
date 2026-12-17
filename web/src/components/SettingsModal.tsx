@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Activity,
@@ -10,6 +10,7 @@ import {
   Cpu,
   Download,
   Eye,
+  FileUp,
   EyeOff,
   HardDrive,
   KeyRound,
@@ -691,6 +692,11 @@ function DataTab() {
   const models = useApp((s) => s.models);
   const limits = useApp((s) => s.limits);
   const compactThread = useApp((s) => s.compactThread);
+  const refreshMeta = useApp((s) => s.refreshMeta);
+  const toast = useApp((s) => s.toast);
+  const [importing, setImporting] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const fileRef = useRef<HTMLInputElement | null>(null);
   const clearBrief = useApp((s) => s.clearBrief);
   const clearLimit = useApp((s) => s.clearLimit);
   const deleteConversation = useApp((s) => s.deleteConversation);
@@ -711,6 +717,70 @@ function DataTab() {
     anchor.download = `${conversation.title.replace(/[^\w\- ]+/g, "").slice(0, 60) || "thread"}.md`;
     anchor.click();
     URL.revokeObjectURL(url);
+  };
+
+  const exportLibrary = async () => {
+    setExporting(true);
+    try {
+      const backup = await api.exportData();
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `constellation-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+      toast({
+        title: "Library backup downloaded",
+        detail: `${backup.conversations.length} threads · keys are never included`,
+        tone: "success",
+      });
+    } catch (error) {
+      toast({ title: "Backup failed", detail: (error as Error).message, tone: "error" });
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const importFile = async (file: File) => {
+    setImporting(true);
+    try {
+      const text = await file.text();
+      const isMarkdown = /\.(md|markdown|txt)$/i.test(file.name);
+      let payload: { conversations?: unknown[]; conversation?: unknown; markdown?: string };
+      if (isMarkdown) {
+        payload = { markdown: text };
+      } else {
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(text);
+        } catch {
+          throw new Error("That file is not valid JSON. Import a .json backup or a .md transcript.");
+        }
+        if (Array.isArray(parsed)) payload = { conversations: parsed };
+        else if (parsed && typeof parsed === "object") {
+          const record = parsed as Record<string, unknown>;
+          if (Array.isArray(record.conversations)) payload = { conversations: record.conversations };
+          else if (record.conversation) payload = { conversation: record.conversation };
+          else if (record.messages) payload = { conversation: record };
+          else throw new Error("No conversations found in that backup.");
+        } else {
+          throw new Error("Unrecognised backup file.");
+        }
+      }
+      const result = await api.importData(payload);
+      await refreshMeta();
+      toast({
+        title: `Imported ${result.imported} thread${result.imported === 1 ? "" : "s"}`,
+        detail: result.skipped ? `${result.skipped} skipped` : "They are in your library now.",
+        tone: "success",
+      });
+    } catch (error) {
+      toast({ title: "Import failed", detail: (error as Error).message, tone: "error" });
+    } finally {
+      setImporting(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
   };
 
   return (
@@ -738,6 +808,43 @@ function DataTab() {
           <li>• Prompts go only to the provider currently generating — never to a Constellation server.</li>
           <li>• No telemetry, no accounts, no cloud sync.</li>
         </ul>
+      </div>
+
+      <div className="rounded-xl border border-overlay/7 bg-overlay/[2%] p-3">
+        <div className="text-[11.5px] font-medium text-zinc-200">Backup &amp; import</div>
+        <p className="mt-0.5 text-[10px] leading-relaxed text-zinc-500">
+          Download every thread as a JSON backup (API keys are never included), or import a Constellation
+          backup, a bare array of threads, or Markdown transcripts with <code className="text-zinc-400">## You</code> /{" "}
+          <code className="text-zinc-400">## Assistant</code> headings.
+        </p>
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <button
+            onClick={() => void exportLibrary()}
+            disabled={exporting}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-overlay/10 bg-overlay/[3%] px-2.5 py-1.5 text-[10px] text-zinc-300 transition hover:bg-overlay/6 disabled:opacity-50"
+          >
+            <Download size={10} /> {exporting ? "Preparing…" : "Download backup"}
+          </button>
+          <button
+            onClick={() => fileRef.current?.click()}
+            disabled={importing}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-bone px-2.5 py-1.5 text-[10px] font-medium text-on-bone transition hover:bg-paper disabled:opacity-50"
+          >
+            <FileUp size={10} /> {importing ? "Importing…" : "Import file"}
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".json,.md,.markdown,.txt,application/json,text/markdown,text/plain"
+            className="hidden"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) void importFile(file);
+            }}
+            aria-label="Import backup or transcript file"
+          />
+          <span className="text-[9px] text-zinc-600">JSON or Markdown · up to 250 threads at once</span>
+        </div>
       </div>
 
       {conversation ? (

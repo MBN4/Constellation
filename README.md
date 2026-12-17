@@ -159,6 +159,10 @@ rails. A 429 is authoritative; the inferred daily clip is a safety margin.
 - **Snippets** (`⌘⇧S`) — reusable prompts with `{{variables}}`, stored locally.
 - **Thread forking and branch compare** (`⌘⇧B`) — fork anywhere in a thread and compare branches
   side by side. **Build diffs** (`⌘⇧D`) show line-level changes between build versions.
+- **Library backup & import** — Settings → Data & privacy downloads every thread as JSON (without
+  API keys) and imports a Constellation backup, a bare array of conversations, or Markdown transcripts
+  with `## You` / `## Assistant` headings. Imported threads get fresh IDs and keep their messages,
+  timestamps and model where it still exists.
 - **Sharing and export** (`⌘⇧E`) — a read-only share dialog with an expiry (1 hour, 1 day, 7 days
   or never), a QR code and a revoke button. Links are served from `data/shares/` and expire
   server-side. Real zip export in the browser, or a written folder under `exports/` on disk.

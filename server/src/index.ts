@@ -18,6 +18,7 @@ const { handleCouncil } = await import("./council.js");
 const { handleLedger } = await import("./observability.js");
 const { handleRewind } = await import("./thread-edits.js");
 const { handleCreateShare, handleRevokeShare } = await import("./share.js");
+const { handleExportData, handleImportData } = await import("./data-transfer.js");
 const {
   handleListSnapshots,
   handleCreateSnapshot,
@@ -44,6 +45,10 @@ api.get("/ledger", handleLedger);
 
 // Drop a user turn (and anything after it) before resending an edited prompt.
 api.post("/conversations/:id/rewind", handleRewind);
+
+// Backup and import library data.
+api.get("/data/export", handleExportData);
+api.post("/data/import", handleImportData);
 
 // Share links with expiry and revocation.
 api.post("/share", handleCreateShare);

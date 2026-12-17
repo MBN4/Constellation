@@ -92,6 +92,15 @@ export const api = {
     request<{ deleted: boolean }>(`/team/snapshots/${encodeURIComponent(id)}`, { method: "DELETE" }),
   teamAudit: (limit = 100) =>
     request<{ total: number; entries: TeamAuditEntry[] }>(`/team/audit?limit=${limit}`),
+  exportData: () =>
+    request<{ format: string; exportedAt: number; settings: Record<string, unknown>; conversations: Conversation[] }>(
+      "/data/export",
+    ),
+  importData: (payload: { conversations?: unknown[]; conversation?: unknown; markdown?: string }) =>
+    request<{ imported: number; skipped: number; conversations: ConversationSummary[] }>("/data/import", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
   ledger: (limit = 80) => request<LedgerResponse>(`/ledger?limit=${limit}`),
   searchThreads: (query: string) =>
     request<SearchResponse>(`/search?q=${encodeURIComponent(query)}`),
