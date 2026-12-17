@@ -152,8 +152,10 @@ rails. A 429 is authoritative; the inferred daily clip is a safety margin.
   commands are **off by default** and must be switched on per task; every call streams into a visible
   step log and is appended to `data/team-log.jsonl`. The team view also includes **workspace
   snapshots** (capture every text file under `data/team-snapshots/`, then restore or delete them to
-  roll back a run) and an **audit log** viewer with the task, summary, permissions and every tool
-  call per logged run.
+  roll back a run), an **audit log** viewer with the task, summary, permissions and every tool
+  call per logged run, and **schedules** — a recurring task per agent (15 minutes to daily, with
+  per-schedule write/command permissions) that runs in the background while the app is open and
+  reports its result in Recent runs, the audit log and the snapshot history.
 - **Builder source edits & preview console** — App Builder's Code view can be hand-edited and saved as a
   new build version (rendered immediately in Preview, with diffs/history intact). The **Console** button
   in the preview address bar opens a log drawer capturing `console.*`, uncaught errors and unhandled

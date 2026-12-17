@@ -135,6 +135,20 @@ export interface ForgeState {
   activeVersionId: string | null;
 }
 
+export interface TeamSchedule {
+  id: string;
+  agentId: string;
+  task: string;
+  everyMinutes: number;
+  allowWrites: boolean;
+  allowCommands: boolean;
+  enabled: boolean;
+  createdAt: number;
+  nextRunAt: number;
+  lastRunAt?: number;
+  lastStatus?: "running" | "done" | "error" | "stopped";
+}
+
 export interface TeamState {
   agents: TeamAgent[];
   activeAgentId: string | null;
@@ -196,6 +210,7 @@ interface AppStore {
   builder: BuilderState;
   forge: ForgeState;
   team: TeamState;
+  schedules: TeamSchedule[];
 
   bootstrap: () => Promise<void>;
   refreshMeta: () => Promise<void>;
@@ -300,7 +315,22 @@ interface AppStore {
   setTeamTask: (value: string) => void;
   setTeamAllowWrites: (allow: boolean) => void;
   setTeamAllowCommands: (allow: boolean) => void;
-  runTeam: () => Promise<void>;
+  runTeam: (opts?: {
+    task?: string;
+    agentId?: string;
+    allowWrites?: boolean;
+    allowCommands?: boolean;
+  }) => Promise<"done" | "error" | "stopped" | "skipped">;
+  addSchedule: (input: {
+    agentId: string;
+    task: string;
+    everyMinutes: number;
+    allowWrites: boolean;
+    allowCommands: boolean;
+  }) => void;
+  toggleSchedule: (id: string) => void;
+  removeSchedule: (id: string) => void;
+  tickSchedules: () => Promise<void>;
   stopTeam: () => void;
   loadWorkspace: () => Promise<void>;
   clearTeamRuns: () => void;
@@ -499,6 +529,22 @@ function persistTeam(agents: TeamAgent[], runs: TeamRun[]): void {
   writeJson(TEAM_KEY, { agents, runs: runs.slice(0, 20) });
 }
 
+const SCHEDULES_KEY = "constellation.schedules.v1";
+
+function loadSchedules(): TeamSchedule[] {
+  try {
+    const raw = localStorage.getItem(SCHEDULES_KEY);
+    const parsed = raw ? (JSON.parse(raw) as TeamSchedule[]) : [];
+    return Array.isArray(parsed) ? parsed.filter((item) => item && typeof item.id === "string").slice(0, 30) : [];
+  } catch {
+    return [];
+  }
+}
+
+function persistSchedules(schedules: TeamSchedule[]): void {
+  writeJson(SCHEDULES_KEY, schedules.slice(0, 30));
+}
+
 function recordLimits(entries: LimitEntry[]): LimitHistoryEntry[] {
   const previous = readJson<{ list?: LimitHistoryEntry[] }>(LIMIT_HISTORY_KEY, {}).list ?? [];
   const seen = new Set(previous.map((item) => `${item.key}:${item.resetAt}`));
@@ -675,6 +721,7 @@ export const useApp = create<AppStore>((set, get) => ({
     running: false,
     workspace: null,
   },
+  schedules: loadSchedules(),
 
   bootstrap: async () => {
     try {
@@ -2338,19 +2385,22 @@ export const useApp = create<AppStore>((set, get) => ({
   setTeamAllowWrites: (allow) => set({ team: { ...get().team, allowWrites: allow } }),
   setTeamAllowCommands: (allow) => set({ team: { ...get().team, allowCommands: allow } }),
 
-  runTeam: async () => {
+  runTeam: async (opts) => {
     const state = get().team;
-    if (state.running) return;
-    const task = state.task.trim();
+    if (state.running) return "skipped";
+    const task = (opts?.task ?? state.task).trim();
     if (!task) {
       get().toast({ title: "Describe the task first", detail: "One concrete outcome is enough.", tone: "warn" });
-      return;
+      return "skipped";
     }
-    const agent = state.agents.find((item) => item.id === state.activeAgentId) ?? state.agents[0];
+    const agent =
+      state.agents.find((item) => item.id === (opts?.agentId ?? state.activeAgentId)) ?? state.agents[0];
     if (!agent) {
       get().toast({ title: "Add an agent first", tone: "warn" });
-      return;
+      return "skipped";
     }
+    const allowWrites = opts?.allowWrites ?? state.allowWrites;
+    const allowCommands = opts?.allowCommands ?? state.allowCommands;
 
     const runId = crypto.randomUUID();
     const run: TeamRun = {
@@ -2401,8 +2451,8 @@ export const useApp = create<AppStore>((set, get) => ({
         agent: { name: agent.name, role: agent.role, instructions: agent.instructions },
         task,
         modelKey: agent.modelKey ?? get().settings.defaultModelKey ?? get().conversation?.modelKey,
-        allowWrites: state.allowWrites,
-        allowCommands: state.allowCommands,
+        allowWrites,
+        allowCommands,
       },
       {
         signal: teamAbort.signal,
@@ -2466,6 +2516,91 @@ export const useApp = create<AppStore>((set, get) => ({
     if (failure) get().toast({ title: "Agent run ended", detail: failure, tone: "error" });
     void get().loadWorkspace();
     void get().refreshLimits();
+    const finalStatus = finalRuns.find((item) => item.id === runId)?.status;
+    return failure || finalStatus === "error" ? "error" : finalStatus === "stopped" ? "stopped" : "done";
+  },
+
+  addSchedule: (input) => {
+    const task = input.task.trim();
+    if (!task) {
+      get().toast({ title: "Describe the scheduled task", tone: "warn" });
+      return;
+    }
+    const everyMinutes = Math.max(1, Math.min(7 * 24 * 60, Math.round(input.everyMinutes)));
+    const now = Date.now();
+    const schedule: TeamSchedule = {
+      id: crypto.randomUUID(),
+      agentId: input.agentId,
+      task,
+      everyMinutes,
+      allowWrites: input.allowWrites,
+      allowCommands: input.allowCommands,
+      enabled: true,
+      createdAt: now,
+      nextRunAt: now + everyMinutes * 60_000,
+    };
+    const schedules = [...get().schedules, schedule].slice(0, 30);
+    set({ schedules });
+    persistSchedules(schedules);
+    get().toast({
+      title: "Schedule added",
+      detail: `Every ${everyMinutes < 60 ? `${everyMinutes}m` : `${everyMinutes / 60}h`} while Constellation is open.`,
+      tone: "success",
+    });
+  },
+
+  toggleSchedule: (id) => {
+    const now = Date.now();
+    const schedules = get().schedules.map((item) =>
+      item.id === id
+        ? {
+            ...item,
+            enabled: !item.enabled,
+            nextRunAt: item.enabled ? item.nextRunAt : now + item.everyMinutes * 60_000,
+          }
+        : item,
+    );
+    set({ schedules });
+    persistSchedules(schedules);
+  },
+
+  removeSchedule: (id) => {
+    const schedules = get().schedules.filter((item) => item.id !== id);
+    set({ schedules });
+    persistSchedules(schedules);
+  },
+
+  tickSchedules: async () => {
+    if (get().team.running) return;
+    const now = Date.now();
+    const due = get().schedules.find(
+      (item) =>
+        item.enabled &&
+        item.nextRunAt <= now &&
+        get().team.agents.some((agent) => agent.id === item.agentId),
+    );
+    if (!due) return;
+    const started = get().schedules.map((item) =>
+      item.id === due.id
+        ? { ...item, lastRunAt: now, nextRunAt: now + item.everyMinutes * 60_000, lastStatus: "running" as const }
+        : item,
+    );
+    set({ schedules: started });
+    persistSchedules(started);
+    const result = await get().runTeam({
+      task: due.task,
+      agentId: due.agentId,
+      allowWrites: due.allowWrites,
+      allowCommands: due.allowCommands,
+    });
+    const finished = get().schedules.map((item) =>
+      item.id === due.id ? { ...item, lastStatus: result === "skipped" ? item.lastStatus : result } : item,
+    );
+    set({ schedules: finished });
+    persistSchedules(finished);
+    if (result === "done") {
+      get().toast({ title: "Scheduled task finished", detail: due.task.slice(0, 80), tone: "success" });
+    }
   },
 
   stopTeam: () => {

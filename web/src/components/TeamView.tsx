@@ -6,6 +6,7 @@ import {
   Check,
   ChevronRight,
   CircleDot,
+  Clock,
   FolderTree,
   History,
   Loader2,
@@ -153,7 +154,16 @@ export function TeamView() {
 
   const [editing, setEditing] = useState<string | null>(null);
   const [showWorkspace, setShowWorkspace] = useState(true);
-  const [opsTab, setOpsTab] = useState<"snapshots" | "audit">("snapshots");
+  const [opsTab, setOpsTab] = useState<"snapshots" | "audit" | "schedules">("snapshots");
+  const schedules = useApp((s) => s.schedules);
+  const addSchedule = useApp((s) => s.addSchedule);
+  const toggleSchedule = useApp((s) => s.toggleSchedule);
+  const removeSchedule = useApp((s) => s.removeSchedule);
+  const [scheduleTask, setScheduleTask] = useState("");
+  const [scheduleAgent, setScheduleAgent] = useState("");
+  const [scheduleEvery, setScheduleEvery] = useState(60);
+  const [scheduleWrites, setScheduleWrites] = useState(false);
+  const [scheduleCommands, setScheduleCommands] = useState(false);
   const [snapshots, setSnapshots] = useState<TeamSnapshot[]>([]);
   const [audit, setAudit] = useState<{ total: number; entries: TeamAuditEntry[] } | null>(null);
   const [opsLoading, setOpsLoading] = useState(false);
@@ -644,6 +654,17 @@ export function TeamView() {
                   </span>
                 </button>
                 <button
+                  onClick={() => setOpsTab("schedules")}
+                  aria-pressed={opsTab === "schedules"}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] transition",
+                    opsTab === "schedules" ? "bg-surface-3 text-bone" : "text-mute-2 hover:text-bone",
+                  )}
+                >
+                  <Clock size={10} /> Schedules
+                  <span className="rounded bg-overlay/6 px-1 text-[8.5px] tabular-nums">{schedules.length}</span>
+                </button>
+                <button
                   onClick={() => {
                     setOpsLoading(true);
                     void Promise.all([loadSnapshots(), loadAudit()]).finally(() => setOpsLoading(false));
@@ -730,7 +751,7 @@ export function TeamView() {
                     )}
                   </div>
                 </div>
-              ) : (
+              ) : opsTab === "audit" ? (
                 <div className="scroll-thin max-h-[300px] overflow-auto p-1.5">
                   {audit?.entries.length ? (
                     audit.entries.map((entry) => {
@@ -785,6 +806,157 @@ export function TeamView() {
                       {opsLoading ? "Loading audit log…" : "No agent actions logged yet."}
                     </div>
                   )}
+                </div>
+              ) : (
+                <div className="p-2.5">
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap gap-1.5">
+                      <select
+                        value={scheduleAgent || agent?.id || ""}
+                        onChange={(event) => setScheduleAgent(event.target.value)}
+                        aria-label="Schedule agent"
+                        className="h-7 rounded-md border border-line bg-surface-2 px-1.5 text-[10.5px] text-bone-dim outline-none focus:border-brand/40"
+                      >
+                        {team.agents.map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.name} · {ROLE_LABEL[item.role]}
+                          </option>
+                        ))}
+                      </select>
+                      <select
+                        value={scheduleEvery}
+                        onChange={(event) => setScheduleEvery(Number(event.target.value))}
+                        aria-label="Schedule interval"
+                        className="h-7 rounded-md border border-line bg-surface-2 px-1.5 text-[10.5px] text-bone-dim outline-none focus:border-brand/40"
+                      >
+                        {[
+                          { value: 15, label: "Every 15 min" },
+                          { value: 60, label: "Every hour" },
+                          { value: 360, label: "Every 6 hours" },
+                          { value: 1440, label: "Every day" },
+                        ].map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                      <label className="inline-flex items-center gap-1 text-[9.5px] text-mute-2">
+                        <input
+                          type="checkbox"
+                          checked={scheduleWrites}
+                          onChange={(event) => setScheduleWrites(event.target.checked)}
+                          className="accent-[#8d99ff]"
+                        />
+                        writes
+                      </label>
+                      <label className="inline-flex items-center gap-1 text-[9.5px] text-mute-2">
+                        <input
+                          type="checkbox"
+                          checked={scheduleCommands}
+                          onChange={(event) => setScheduleCommands(event.target.checked)}
+                          className="accent-[#8d99ff]"
+                        />
+                        commands
+                      </label>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      <input
+                        value={scheduleTask}
+                        onChange={(event) => setScheduleTask(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter" && scheduleTask.trim()) {
+                            addSchedule({
+                              agentId: scheduleAgent || agent?.id || team.agents[0]?.id || "",
+                              task: scheduleTask,
+                              everyMinutes: scheduleEvery,
+                              allowWrites: scheduleWrites,
+                              allowCommands: scheduleCommands,
+                            });
+                            setScheduleTask("");
+                          }
+                        }}
+                        maxLength={600}
+                        placeholder="Recurring task, e.g. “tidy notes/ and write a summary”"
+                        className="h-7 min-w-0 flex-1 rounded-md border border-line bg-surface-2 px-2 text-[10.5px] text-bone outline-none placeholder:text-mute-2/60 focus:border-brand/40"
+                      />
+                      <button
+                        onClick={() => {
+                          if (!scheduleTask.trim()) return;
+                          addSchedule({
+                            agentId: scheduleAgent || agent?.id || team.agents[0]?.id || "",
+                            task: scheduleTask,
+                            everyMinutes: scheduleEvery,
+                            allowWrites: scheduleWrites,
+                            allowCommands: scheduleCommands,
+                          });
+                          setScheduleTask("");
+                        }}
+                        disabled={!scheduleTask.trim() || team.agents.length === 0}
+                        className="inline-flex h-7 items-center gap-1.5 rounded-md bg-bone px-2.5 text-[10.5px] font-medium text-on-bone transition hover:bg-paper disabled:opacity-50"
+                      >
+                        <Clock size={10} /> Schedule
+                      </button>
+                    </div>
+                  </div>
+                  <p className="mt-1.5 text-[9.5px] leading-relaxed text-mute-2">
+                    Runs in the background while Constellation is open in a browser tab; each run appears in Recent
+                    runs, the audit log and the snapshot history. Commands stay deny-listed but are not a sandbox.
+                  </p>
+                  <div className="mt-2 space-y-1">
+                    {schedules.length ? (
+                      schedules.map((item) => {
+                        const owner = team.agents.find((entry) => entry.id === item.agentId);
+                        return (
+                          <div
+                            key={item.id}
+                            className={cn(
+                              "flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-2 py-1.5",
+                              !item.enabled && "opacity-60",
+                            )}
+                          >
+                            <span
+                              className={cn(
+                                "h-1.5 w-1.5 shrink-0 rounded-full",
+                                item.lastStatus === "error"
+                                  ? "bg-rose"
+                                  : item.lastStatus === "running"
+                                    ? "bg-amber"
+                                    : item.enabled
+                                      ? "bg-mint"
+                                      : "bg-zinc-600",
+                              )}
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="truncate text-[10.5px] text-bone-dim">{item.task}</div>
+                              <div className="truncate text-[9px] text-mute-2">
+                                {owner?.name ?? "missing agent"} · every{" "}
+                                {item.everyMinutes < 60 ? `${item.everyMinutes}m` : `${item.everyMinutes / 60}h`} ·{" "}
+                                {item.enabled ? `next ${relativeTime(item.nextRunAt)}` : "paused"}
+                                {item.lastRunAt ? ` · last ${item.lastStatus ?? "done"} ${relativeTime(item.lastRunAt)}` : ""}
+                              </div>
+                            </div>
+                            <button
+                              onClick={() => toggleSchedule(item.id)}
+                              className="rounded-md border border-line px-2 py-1 text-[9.5px] text-mute transition hover:border-overlay/20 hover:text-bone"
+                            >
+                              {item.enabled ? "Pause" : "Enable"}
+                            </button>
+                            <button
+                              onClick={() => removeSchedule(item.id)}
+                              className="rounded p-1 text-mute-2/50 transition hover:bg-overlay/5 hover:text-rose"
+                              title="Delete schedule"
+                            >
+                              <Trash2 size={9.5} />
+                            </button>
+                          </div>
+                        );
+                      })
+                    ) : (
+                      <div className="rounded-lg border border-dashed border-line-2 py-4 text-center text-[10px] text-mute-2">
+                        No schedules yet. Add a recurring task above.
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
             </div>

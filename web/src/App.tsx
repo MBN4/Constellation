@@ -112,6 +112,13 @@ export default function App() {
   }, [booted, refreshLimits, refreshMeta, setServerDown]);
 
   useEffect(() => {
+    if (!booted) return;
+    const tick = () => void useApp.getState().tickSchedules();
+    const timer = setInterval(tick, 15_000);
+    return () => clearInterval(timer);
+  }, [booted]);
+
+  useEffect(() => {
     const limits = setInterval(() => void refreshLimits(), 25_000);
     const meta = setInterval(() => {
       if (!useApp.getState().streaming.active) void refreshMeta();
