@@ -6,8 +6,11 @@ import {
   Braces,
   ChevronDown,
   ImagePlus,
+  ListPlus,
   Paperclip,
+  Play,
   Square,
+  Trash2,
   Wrench,
   X,
   Zap,
@@ -55,6 +58,12 @@ export function Composer() {
   const send = useApp((s) => s.send);
   const stop = useApp((s) => s.stop);
   const streaming = useApp((s) => s.streaming);
+  const queued = useApp((s) => s.queued);
+  const queuePaused = useApp((s) => s.queuePaused);
+  const queuePrompt = useApp((s) => s.queuePrompt);
+  const removeQueued = useApp((s) => s.removeQueued);
+  const clearQueue = useApp((s) => s.clearQueue);
+  const runQueue = useApp((s) => s.runQueue);
   const settings = useApp((s) => s.settings);
   const conversation = useApp((s) => s.conversation);
   const models = useApp((s) => s.models);
@@ -106,10 +115,15 @@ export function Composer() {
 
   const submit = async () => {
     const text = draft.trim();
-    if ((!text && !attachments.length) || busy) return;
+    if (!text && !attachments.length) return;
     const payload = attachments;
     setDraft("");
     setAttachments([]);
+    if (busy) {
+      queuePrompt(text, payload.length ? payload : undefined);
+      requestAnimationFrame(() => textareaRef.current?.focus());
+      return;
+    }
     await send(text, { attachments: payload.length ? payload : undefined });
     requestAnimationFrame(() => textareaRef.current?.focus());
   };
@@ -187,6 +201,70 @@ export function Composer() {
     <div className="relative z-10 px-3 pb-3 pt-1 sm:px-4 sm:pb-4">
       <div className="mx-auto w-full max-w-3xl">
         <LimitBanner />
+
+        {queued.length ? (
+          <div className="mb-2 rounded-xl border border-line bg-surface-2 px-2.5 py-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1 text-[9.5px] font-semibold uppercase tracking-[0.14em] text-mute-2">
+                <ListPlus size={10} /> Queue
+                <span className="rounded bg-overlay/6 px-1 tabular-nums">{queued.length}</span>
+              </span>
+              <span className="text-[9.5px] text-mute-2">
+                {queuePaused
+                  ? "Paused after Stop — resume when you are ready"
+                  : streaming.active
+                    ? "Runs after the current reply finishes"
+                    : "Ready to run"}
+              </span>
+              <div className="ml-auto flex items-center gap-1.5">
+                {queuePaused ? (
+                  <button
+                    onClick={() => void runQueue()}
+                    disabled={streaming.active}
+                    className="inline-flex items-center gap-1 rounded-md bg-bone px-2 py-1 text-[10px] font-medium text-on-bone transition hover:bg-paper disabled:opacity-40"
+                  >
+                    <Play size={9} /> Resume queue
+                  </button>
+                ) : null}
+                <button
+                  onClick={clearQueue}
+                  className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[9.5px] text-mute-2 transition hover:bg-overlay/5 hover:text-rose"
+                  title="Clear queued messages"
+                >
+                  <Trash2 size={9} /> Clear
+                </button>
+              </div>
+            </div>
+            <div className="mt-1.5 flex flex-col gap-1">
+              {queued.map((item, index) => (
+                <div
+                  key={item.id}
+                  className="flex items-center gap-2 rounded-lg border border-line bg-surface-1 px-2 py-1"
+                >
+                  <span className="w-4 shrink-0 text-right font-mono text-[9px] tabular-nums text-mute-2/70">
+                    {index + 1}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-[10.5px] text-bone-dim">
+                    {item.content || `${item.attachments?.length ?? 0} image attachment`}
+                  </span>
+                  {item.attachments?.length ? (
+                    <span className="shrink-0 rounded bg-overlay/6 px-1 text-[8.5px] text-mute-2">
+                      {item.attachments.length} img
+                    </span>
+                  ) : null}
+                  <button
+                    onClick={() => removeQueued(item.id)}
+                    className="rounded p-0.5 text-mute-2/60 transition hover:bg-overlay/5 hover:text-rose"
+                    title="Remove from queue"
+                    aria-label={`Remove queued message ${index + 1}`}
+                  >
+                    <X size={10} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
 
         {nearlyFull && model ? (
           <div className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-amber/25 bg-amber/[0.06] px-2.5 py-2 text-[10.5px] leading-relaxed text-amber">
@@ -284,9 +362,11 @@ export function Composer() {
             onKeyDown={onKeyDown}
             rows={1}
             placeholder={
-              model
-                ? `Message ${model.name.split(" ").slice(0, 3).join(" ")}…`
-                : "Ask anything — Constellation picks the best free model…"
+              busy
+                ? "Reply in progress — write the next message to queue it…"
+                : model
+                  ? `Message ${model.name.split(" ").slice(0, 3).join(" ")}…`
+                  : "Ask anything — Constellation picks the best free model…"
             }
             className="scroll-thin block max-h-[190px] w-full resize-none bg-transparent px-4 pb-1 pt-3.5 text-[14px] leading-relaxed text-zinc-100 placeholder:text-zinc-600 focus:outline-none"
           />
@@ -362,6 +442,16 @@ export function Composer() {
                 </span>
               ) : null}
 
+              {busy && (draft.trim() || attachments.length) ? (
+                <button
+                  onClick={() => void submit()}
+                  className="grid h-8 w-8 place-items-center rounded-xl border border-line-2 bg-surface-4 text-zinc-300 transition-colors hover:bg-surface-5 hover:text-bone"
+                  title="Queue message"
+                  aria-label="Queue message"
+                >
+                  <ListPlus size={14} />
+                </button>
+              ) : null}
               {busy ? (
                 <button
                   onClick={stop}

@@ -158,6 +158,10 @@ rails. A 429 is authoritative; the inferred daily clip is a safety margin.
   new build version (rendered immediately in Preview, with diffs/history intact). The **Console** button
   in the preview address bar opens a log drawer capturing `console.*`, uncaught errors and unhandled
   rejections from the previewed app via a postMessage bridge.
+- **Run queue & resume** — while a reply is streaming, pressing Enter (or the queue button) adds
+  prompts (with optional image attachments) to a visible queue; each runs automatically once the
+  current reply finishes. Stop pauses the queue, and **Resume queue** continues from the next item.
+  Interrupted replies keep their Continue / Regenerate controls.
 - **Canvas split view** (`⌘⇧C`) — the last answer beside the thread, with branch, pin and
   "build from this answer" actions plus a scratch pad.
 - **Context inspector** (`⌘⇧K`) — per-turn token estimates, pinned turns, and what each request

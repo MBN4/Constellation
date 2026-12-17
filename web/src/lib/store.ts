@@ -36,6 +36,13 @@ import { notifyCompletion } from "./pwa";
 
 export type ToastTone = "info" | "success" | "warn" | "error" | "limit";
 
+export interface QueuedPrompt {
+  id: string;
+  content: string;
+  attachments?: { type: "image"; url: string; name?: string }[];
+  createdAt: number;
+}
+
 export interface Toast {
   id: string;
   title: string;
@@ -169,6 +176,8 @@ interface AppStore {
   limits: LimitEntry[];
   activeLimit: LimitEvent | null;
   streaming: StreamingState;
+  queued: QueuedPrompt[];
+  queuePaused: boolean;
   toasts: Toast[];
   modal: "settings" | "models" | "palette" | "context" | "limits" | "snippets" | "diff" | "branch" | "share" | null;
   theme: Theme;
@@ -208,6 +217,10 @@ interface AppStore {
     compact?: boolean;
   }) => Promise<void>;
   stop: () => void;
+  queuePrompt: (content: string, attachments?: QueuedPrompt["attachments"]) => void;
+  removeQueued: (id: string) => void;
+  clearQueue: () => void;
+  runQueue: () => Promise<void>;
   editAndRerun: (messageId: string, content: string) => Promise<void>;
   selectModel: (key: string) => Promise<void>;
   setAutoRoute: (value: boolean) => Promise<void>;
@@ -593,6 +606,8 @@ export const useApp = create<AppStore>((set, get) => ({
   limits: [],
   activeLimit: null,
   streaming: idleStreaming,
+  queued: [],
+  queuePaused: false,
   toasts: [],
   modal: null,
   theme: initialTheme,
@@ -739,6 +754,8 @@ export const useApp = create<AppStore>((set, get) => ({
         activeLimit: null,
         sidebarOpen: false,
         surface: "chat",
+        queued: [],
+        queuePaused: false,
       });
       void get().refreshRecommendations();
     } catch (error) {
@@ -748,7 +765,15 @@ export const useApp = create<AppStore>((set, get) => ({
 
   newChat: () => {
     if (get().streaming.active) get().stop();
-    set({ conversation: null, context: null, recommendations: [], activeLimit: null, sidebarOpen: false });
+    set({
+      conversation: null,
+      context: null,
+      recommendations: [],
+      activeLimit: null,
+      sidebarOpen: false,
+      queued: [],
+      queuePaused: false,
+    });
   },
 
   deleteConversation: async (id) => {
@@ -1042,7 +1067,51 @@ export const useApp = create<AppStore>((set, get) => ({
       }
       abortController = null;
       void get().refreshRecommendations();
+      const next =
+        !get().queuePaused && !get().streaming.active && !get().serverDown ? get().queued[0] : undefined;
+      if (next) {
+        set({ queued: get().queued.slice(1) });
+        window.setTimeout(() => {
+          if (get().streaming.active || get().queuePaused) {
+            set({ queued: [next, ...get().queued] });
+            return;
+          }
+          void get().send(next.content, { attachments: next.attachments });
+        }, 40);
+      }
     }
+  },
+
+  queuePrompt: (content, attachments) => {
+    const text = content.trim();
+    if (!text && !attachments?.length) return;
+    if (!get().streaming.active) {
+      void get().send(text, { attachments: attachments?.length ? attachments : undefined });
+      return;
+    }
+    const item: QueuedPrompt = {
+      id: crypto.randomUUID(),
+      content: text,
+      attachments: attachments?.length ? attachments : undefined,
+      createdAt: Date.now(),
+    };
+    set({ queued: [...get().queued, item], queuePaused: false });
+  },
+
+  removeQueued: (id) => {
+    const queued = get().queued.filter((item) => item.id !== id);
+    set({ queued, queuePaused: queued.length ? get().queuePaused : false });
+  },
+
+  clearQueue: () => set({ queued: [], queuePaused: false }),
+
+  runQueue: async () => {
+    if (get().streaming.active) return;
+    set({ queuePaused: false });
+    const [next, ...rest] = get().queued;
+    if (!next) return;
+    set({ queued: rest });
+    await get().send(next.content, { attachments: next.attachments });
   },
 
   editAndRerun: async (messageId, content) => {
@@ -1071,7 +1140,7 @@ export const useApp = create<AppStore>((set, get) => ({
   stop: () => {
     abortController?.abort();
     abortController = null;
-    set({ streaming: idleStreaming });
+    set({ streaming: idleStreaming, queuePaused: get().queued.length > 0 ? true : get().queuePaused });
     const convo = get().conversation;
     if (convo) {
       void api.conversation(convo.id).then((data) => set({ conversation: data.conversation, context: data.context })).catch(() => {});
